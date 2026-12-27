@@ -921,6 +921,8 @@ ApplicationWindow {
         const list = Cfg.v.scripts ? JSON.parse(Store.scripts()) : [], own = []
         scriptState = scriptsNeed()
         if (Cfg.v.gpc) own.push(builtIn("gpc", `Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true, enumerable: true, configurable: true })`, WebEngineScript.MainWorld))
+        // the seed is made from the secret, which itself never goes to a page
+        if (Cfg.v.disguise) own.push(builtIn("disguise", Store.disguise(Store.mark(secret, "disguise"), Cfg.v.allowed), WebEngineScript.MainWorld))
         shields = {}
         if (agentHook) own.push(builtIn("agent", agentHook, WebEngineScript.MainWorld))
         own.push(logins.script())
@@ -949,7 +951,7 @@ ApplicationWindow {
         }
         extensionManager.loadExtension(path)
     }
-    function scriptsNeed() { return JSON.stringify([Cfg.v.scripts, Cfg.v.gpc, Cfg.v.blockAds, Cfg.v.allowed, blocker.listed]) }
+    function scriptsNeed() { return JSON.stringify([Cfg.v.scripts, Cfg.v.gpc, Cfg.v.disguise, Cfg.v.blockAds, Cfg.v.allowed, blocker.listed]) }
     function applyBlocking() {
         blocker.https = Cfg.v.https
         blocker.enabled = Cfg.v.blockAds
@@ -963,6 +965,7 @@ ApplicationWindow {
     function applyProfile() {
         blocker.agent = Cfg.v.userAgent ? "" : engineAgent
         webProfile.httpUserAgent = Cfg.v.userAgent || plainAgent
+        if (Cfg.v.disguise) webProfile.clientHints.platformVersion = ""     // the exact kernel
         if (Cfg.v.language) webProfile.httpAcceptLanguage = Cfg.v.language
         if (spelledWith !== Cfg.spellWith) spell()
         if (Cfg.v.protectedVideo && !videoAsked && !Cfg.priv) { videoAsked = true; Store.getVideo() }

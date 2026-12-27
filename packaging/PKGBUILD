@@ -6,7 +6,7 @@ pkgdesc="Light web browser with ad blocking and your own AI"
 url="https://github.com/Kryspe/traevl"
 arch=(x86_64)
 license=(GPL-3.0-only)
-depends=(qt6-webengine qt6-declarative curl util-linux xdg-utils sqlite)
+depends=(qt6-webengine qt6-declarative fontconfig curl util-linux xdg-utils sqlite)
 makedepends=(rust lld)
 optdepends=('libsecret: keep passwords and AI keys in the system keyring'
             'ollama: answers from this computer'

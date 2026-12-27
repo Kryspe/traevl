@@ -130,6 +130,11 @@ pub struct BlockerRust {
     counts: HashMap<String, u32>,
 }
 
+/// When a "Chrome" doesn't behave like one, YouTube stops a video after half a minute and Google refuses the sign-in.
+fn minds_chrome(host: &str) -> bool {
+    domains(host).any(|d| ["youtube.com", "youtube-nocookie.com", "accounts.google.com"].contains(&d))
+}
+
 impl qobject::Blocker {
     fn use_lists(mut self: Pin<&mut Self>, cookie_bars: bool, languages: &QString, urls: &QString, own: &QString) {
         let choice = Choice { cookie_bars, languages: languages.to_string(), urls: urls.to_string(), own: own.to_string() };
@@ -184,8 +189,7 @@ impl qobject::Blocker {
         }
         let page = info.first_party_url().host_or_default().to_string();
         let host = info.request_url().host_or_default().to_string();
-        // YouTube stops a video after half a minute when a "Chrome" doesn't behave like one
-        if !self.agent.is_empty() && domains(&host).any(|d| d == "youtube.com" || d == "youtube-nocookie.com") {
+        if !self.agent.is_empty() && minds_chrome(&host) {
             qobject::introduce_as(info.as_mut(), &self.agent);
         }
         let kind = kind_name(qobject::kind_of(&info));
@@ -304,7 +308,13 @@ fn domains(host: &str) -> impl Iterator<Item = &str> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_near;
+    use super::{is_near, minds_chrome};
+
+    #[test]
+    fn real_name() {
+        assert!(["accounts.google.com", "www.youtube.com", "accounts.youtube.com"].iter().all(|h| minds_chrome(h)));
+        assert!(!["google.com", "mail.google.com", "accounts.google.com.evil.cz", "notyoutube.com"].iter().any(|h| minds_chrome(h)));
+    }
 
     #[test]
     fn near() {

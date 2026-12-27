@@ -21,7 +21,7 @@ Item {
 
         zoom: 100, zooms: {}, forceDark: false, images: true, javascript: true, autoplay: false, smoothScroll: true, pdf: true, popups: false, protectedVideo: false, language: "", spell: "auto", awake: "",
 
-        remember: true, history: true, blockAds: true, cookieBars: false, filterLanguages: "", filterUrls: "", filterOwn: "", blockCookies: true, gpc: true, https: false, hideIp: true, canvas: true, dnsPrefetch: false,
+        remember: true, history: true, blockAds: true, cookieBars: false, filterLanguages: "", filterUrls: "", filterOwn: "", blockCookies: true, gpc: true, disguise: true, https: false, hideIp: true, canvas: true, dnsPrefetch: false,
         allowed: "", localPages: "", decided: ({}), sidebarTop: false, askNotifications: true, askCamera: true, askLocation: true, askClipboard: true, askScreen: true, plainRed: true,
         savePasswords: true, neverSave: "",
 

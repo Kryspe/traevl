@@ -8,6 +8,7 @@ use data_encoding::HEXLOWER;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
+use std::ffi::c_void;
 use std::io::{Read, Write};
 use std::net::Shutdown;
 use std::os::unix::fs::OpenOptionsExt;
@@ -97,6 +98,12 @@ pub mod qobject {
         /// Own scripts and styles as JSON: [{name, code}].
         #[qinvokable]
         fn scripts(self: &Store) -> QString;
+        /// The script that makes this computer harder to recognise, for all sites but the `allowed` ones.
+        #[qinvokable]
+        fn disguise(self: &Store, seed: &QString, allowed: &QString) -> QString;
+        /// All fonts of the system by name. Pages and we ourselves get only the common ones, see prepare().
+        #[qinvokable]
+        fn fonts(self: &Store) -> QString;
         /// Bookmarks from the HTML file that every browser can export, as JSON: [{url, title, folder}].
         #[qinvokable]
         #[cxx_name = "importMarks"]
@@ -356,6 +363,9 @@ pub fn prepare() {
         flags.push_str(&flag);
     }
     env::set_var(FLAGS, flags.trim());
+    if settings["disguise"] != false {
+        common_fonts(settings["font"].as_str().unwrap_or(""));
+    }
     // GTK's own file dialog runs inside this program, and when it fails (an assertion in gtkpathbar.c) everything is gone.
     // The one of the desktop has a process of its own
     let portal = Path::new("/usr/share/dbus-1/services/org.freedesktop.portal.Desktop.service").exists();
@@ -369,6 +379,53 @@ pub fn prepare() {
     }
 }
 
+#[link(name = "fontconfig")]
+extern "C" {
+    fn FcInit() -> i32;
+    fn FcInitReinitialize() -> i32;
+    fn FcConfigGetFonts(config: *const c_void, set: i32) -> *const i32; // begins with their number
+}
+
+/// Which fonts are installed says a lot about a computer. Pages see only those that most have, and so do we, because it is
+/// one process. `ours` is the font of our own interface.
+fn common_fonts(ours: &str) {
+    if ["FONTCONFIG_FILE", "FONTCONFIG_PATH"].iter().any(|name| env::var_os(name).is_some()) {
+        return; // somebody has fonts of their own in mind
+    }
+    let file = cache_dir().join("fonts.conf");
+    if fs::create_dir_all(cache_dir()).and_then(|_| fs::write(&file, fonts_file(&font_files(ours)))).is_err() {
+        return;
+    }
+    // only while it is read: programs that we start should have all fonts
+    env::set_var("FONTCONFIG_FILE", &file);
+    let count = unsafe { if FcInit() == 0 { 0 } else { FcConfigGetFonts(std::ptr::null(), 0).as_ref().copied().unwrap_or(0) } };
+    env::remove_var("FONTCONFIG_FILE");
+    if count < 4 {
+        unsafe { FcInitReinitialize() }; // none of them is here, so all are better than no letters
+    }
+}
+
+fn font_files(name: &str) -> Vec<String> {
+    let name: String = name.chars().filter(|c| c.is_alphanumeric() || *c == ' ').collect();
+    if name.is_empty() || name == "Source Sans 3" || name == "Noto Sans" {
+        return Vec::new(); // we bring it, or it is there anyway
+    }
+    let out = Command::new("fc-list").args([&format!(":family={name}"), "file"]).stderr(Stdio::null()).output();
+    out.map(|o| String::from_utf8_lossy(&o.stdout).lines().map(|l| l.trim_end_matches([':', ' ']).to_string()).collect()).unwrap_or_default()
+}
+
+fn fonts_file(ours: &[String]) -> String {
+    // the usual ones, and those for writing that they don't cover
+    let common = ["noto", "Noto", "google-noto", "dejavu", "DejaVu", "liberation", "Liberation", "wqy", "source-han", "SourceHan", "DroidSansFallback", "nanum", "Nanum", "unfonts",
+        "takao", "ipafont", "arphic", "lohit", "Lohit", "tlwg", "KhmerOS"].map(|name| format!("<glob>*/{name}*</glob>")).concat();
+    let ours: String = ours.iter().filter(|file| !file.contains(['<', '&', '*', '?'])).map(|file| format!("<glob>{file}</glob>")).collect();
+    // not simply everything: a folder that is refused isn't looked into
+    let all = ["ttf", "TTF", "otf", "OTF", "ttc", "TTC", "otc", "pfa", "pfb", "PFB", "t1", "pcf", "bdf", "gz", "woff", "woff2"].map(|kind| format!("<glob>*.{kind}</glob>")).concat();
+    format!("<?xml version=\"1.0\"?><!DOCTYPE fontconfig SYSTEM \"urn:fontconfig:fonts.dtd\"><fontconfig><include ignore_missing=\"yes\">/etc/fonts/fonts.conf</include>\
+        <selectfont><rejectfont>{all}</rejectfont><acceptfont>{common}{ours}</acceptfont></selectfont>\
+        <config><rescan><int>0</int></rescan></config></fontconfig>\n")
+}
+
 fn chromium_flags(settings: &Value) -> Vec<String> {
     let mut flags = Vec::new();
     // Qt leaves this off: a page and the ads or videos of other sites in it would share a process
@@ -377,6 +434,10 @@ fn chromium_flags(settings: &Value) -> Vec<String> {
     }
     if settings["shareProcesses"] != false {
         flags.push("--process-per-site".into());
+    }
+    // sites are told 8 processors, and the size of the window instead of the size of the screen
+    if settings["disguise"] != false {
+        flags.push("--enable-blink-features=ReduceHardwareConcurrency,ReduceScreenSize".into());
     }
     if settings["gpu"] == false {
         flags.push("--disable-gpu".into());
@@ -575,9 +636,21 @@ impl qobject::Store {
         QString::from(&*folder.to_string_lossy())
     }
 
+    fn disguise(&self, seed: &QString, allowed: &QString) -> QString {
+        let allowed: Vec<String> = allowed.to_string().split_whitespace().map(String::from).collect();
+        QString::from(&include_str!("disguise.js").replace("ALLOWED", &json!(allowed).to_string()).replace("SEED", &json!(seed.to_string()).to_string()))
+    }
+
+    fn fonts(&self) -> QString {
+        let out = Command::new("fc-list").args([":", "family"]).stderr(Stdio::null()).output();
+        QString::from(&out.map(|o| String::from_utf8_lossy(&o.stdout).replace(',', "\n")).unwrap_or_default())
+    }
+
     fn scripts(&self) -> QString {
         let mut found = Vec::new();
-        for entry in fs::read_dir(config_dir().join("scripts")).into_iter().flatten().flatten() {
+        let mut entries: Vec<_> = fs::read_dir(config_dir().join("scripts")).into_iter().flatten().flatten().collect();
+        entries.sort_by_key(|entry| entry.file_name()); // the disk has an order of its own
+        for entry in entries {
             let (file, name) = (entry.path(), entry.file_name().to_string_lossy().into_owned());
             let Ok(text) = fs::read_to_string(&file) else { continue };
             let code = match file.extension().and_then(|e| e.to_str()) {
@@ -854,8 +927,14 @@ mod tests {
     }
 
     #[test]
+    fn font_file() {
+        let file = fonts_file(&["/f/Inter.ttf".into(), "/f/<evil>.ttf".into()]);
+        assert!(file.contains("<glob>/f/Inter.ttf</glob>") && !file.contains("evil") && file.contains("<glob>*/noto*</glob>"), "{file}");
+    }
+
+    #[test]
     fn flags() {
-        assert_eq!(chromium_flags(&json!({})), ["--site-per-process", "--process-per-site"]);
-        assert_eq!(chromium_flags(&json!({"isolate": false, "shareProcesses": false, "gpu": false, "flags": " --a  --b"})), ["--disable-gpu", "--a", "--b"]);
+        assert_eq!(chromium_flags(&json!({})), ["--site-per-process", "--process-per-site", "--enable-blink-features=ReduceHardwareConcurrency,ReduceScreenSize"]);
+        assert_eq!(chromium_flags(&json!({ "disguise": false, "isolate": false, "shareProcesses": false, "gpu": false, "flags": " --a  --b"})), ["--disable-gpu", "--a", "--b"]);
     }
 }

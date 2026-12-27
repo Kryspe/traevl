@@ -158,12 +158,13 @@ The address bar is at the bottom, where the thumb is. Agents, split view, the re
 This is the version for the computer.
 
 <details>
-<summary><b>Privacy and blocking</b> · 9</summary>
+<summary><b>Privacy and blocking</b> · 10</summary>
 
 - **Ads and trackers** are blocked with the lists of uBlock Origin and its fixes for sites. You can add lists and rules of your own.
 - **Cookies of other sites** are blocked.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
+- **Harder to recognise:** pictures and sound that sites measure come out slightly different on every site and after every start. Sites see only common fonts, 8 processors, a full battery and a general graphics card.
 - **Private windows** are programs of their own and share nothing with the normal one.
 - **Forget everything** at each start, if you want.
 - **Sites are kept apart** in processes of their own, also when one sits inside another.
@@ -305,6 +306,7 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Move a tab to another window without loading it again. Agents and their tabs stay in the first window.
 - Notice that its window is out of sight, on another workspace for example: the open page goes on as if you were looking.
 - Hide everything from other accounts on the same computer. While a notification is shown or a password is saved, its text, or the site and the user name (never the password), stand in the list of processes.
+- Make you anonymous. Sites still see your IP address, time zone and languages, and a script in a worker of its own file can see the real graphics card. Use Tor Browser for that.
 - Speak other languages than English in its menus.
 - Run most Chrome extensions. Loading unpacked ones is experimental; those you add load by themselves at every start.
 - Promise YouTube without ads. uBlock Origin's rules for it are used, but YouTube keeps changing and a few of uBlock's methods need a real extension.

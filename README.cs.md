@@ -149,12 +149,13 @@ Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, 
 Tohle je verze pro počítač.
 
 <details>
-<summary><b>Soukromí a blokování</b> · 9</summary>
+<summary><b>Soukromí a blokování</b> · 10</summary>
 
 - **Reklamy a sledování** blokuje podle seznamů uBlock Originu včetně jeho oprav pro jednotlivé weby. Můžete přidat vlastní seznamy a pravidla.
 - **Cookies cizích webů** jsou blokované.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
+- **Hůř rozpoznatelný počítač:** obrázky a zvuk, které si weby měří, vycházejí na každém webu a po každém spuštění trochu jinak. Weby vidí jen běžná písma, 8 procesorů, plnou baterii a obecnou grafickou kartu.
 - **Soukromá okna** jsou samostatné programy a s běžným oknem nic nesdílejí.
 - **Všechno zapomenout** může při každém startu, když budete chtít.
 - **Weby jsou oddělené** ve vlastních procesech, i když je jeden vložený do druhého.
@@ -296,6 +297,7 @@ U stylu slouží stejně `/* @match https://example.com/* */`. Bez něj platí v
 - Přesunout kartu do jiného okna bez nového načtení. Agenti a jejich karty zůstávají v prvním okně.
 - Poznat, že jeho okno není vidět, například na jiné ploše. Otevřená stránka běží dál.
 - Skrýt všechno před jinými účty v témže počítači. Během oznámení nebo ukládání hesla je v seznamu procesů vidět text oznámení, případně web a uživatelské jméno, nikdy ne heslo.
+- Zajistit anonymitu. Weby dál vidí vaši IP adresu, časové pásmo a jazyky a skript ve workeru z vlastního souboru uvidí skutečnou grafickou kartu. Na to použijte Tor Browser.
 - Mluvit v nabídkách jinak než anglicky.
 - Spustit většinu rozšíření z Chromu. Načítání rozbalených je pokusné.
 - Slíbit YouTube bez reklam. Pravidla uBlock Originu používá, ale YouTube se pořád mění.

@@ -11,6 +11,7 @@ Rectangle {
     required property var win
     color: Cfg.bg
     property string filter: ""
+    readonly property var fonts: [...Qt.fontFamilies(), ...Store.fonts().split("\n").map(f => f.trim())]
     readonly property bool named: width > 560   // room for words in the list of pages
     property string page: win.settingsPage || "general"
     Connections { target: set.win; function onSettingsPageChanged() { if (set.win.settingsPage) { set.page = set.win.settingsPage; search.clear() } } }
@@ -42,7 +43,7 @@ Rectangle {
         { id: "look", name: "Appearance", glyph: "palette", rows: [
             { key: "theme", type: "themes", name: "Theme", words: "dark light black white night mode colour color" },
             { key: "accent", type: "accent", name: "Accent colour", words: "color wheel" },
-            { key: "font", type: "pick", name: "Font", options: ["Source Sans 3", ...["Inter", "Inter Tight", "JetBrains Mono", "Noto Sans", "Cantarell", "Ubuntu", "DejaVu Sans", "Atkinson Hyperlegible", "OpenDyslexic"].filter(f => Qt.fontFamilies().includes(f))].map(f => ({ value: f, name: f })) },
+            { key: "font", type: "pick", name: "Font", options: ["Source Sans 3", ...["Inter", "Inter Tight", "JetBrains Mono", "Noto Sans", "Cantarell", "Ubuntu", "DejaVu Sans", "Atkinson Hyperlegible", "OpenDyslexic"].filter(f => set.fonts.includes(f))].map(f => ({ value: f, name: f })), restart: f => f !== "Source Sans 3" && !Qt.fontFamilies().includes(f) },
             { key: "fontSize", type: "slider", name: "Text size", from: 80, to: 160, step: 5, unit: " %" },
             { key: "density", type: "pick", name: "Spacing", options: [{ value: "compact", name: "Compact" }, { value: "normal", name: "Normal" }, { value: "spacious", name: "Spacious" }] },
             { key: "corners", type: "pick", name: "Corners", options: [{ value: "square", name: "Square" }, { value: "soft", name: "Soft" }, { value: "round", name: "Round" }] },
@@ -85,6 +86,7 @@ Rectangle {
             { type: "note", text: () => set.win.blocker.listed ? `${set.win.blocker.listed.toLocaleString(Qt.locale(), "f", 0)} rules, ${set.win.blocker.total} blocked since the start` : "The filters haven't been downloaded yet, so nothing is blocked. It is tried again at each start.", when: () => Cfg.v.blockAds },
             { key: "cookieBars", name: "Hide cookie questions", words: "banner consent gdpr", about: "Nothing is agreed to, the bar is only put away. On a few sites something may stop working.", when: () => Cfg.v.blockAds },
             { key: "blockCookies", name: "Block cookies of other sites", about: "Stops companies from following you between sites. A few sign-in windows may need it off." },
+            { key: "disguise", name: "Make this computer harder to recognise", words: "fingerprint fingerprinting canvas webgl audio fonts tracking", about: "Sites see only common fonts, a general graphics card and slightly changed pictures and sound. Not on sites where nothing is blocked.", restart: true },
             { key: "isolate", name: "Keep sites apart", words: "site isolation process security", about: "Ads and videos of other sites inside a page get a process of their own, so they can't get at the page. Uses a little more memory.", restart: true },
             { key: "https", name: "Open only encrypted pages", words: "https secure", about: "Asks every site for an encrypted connection. The few that have none won't open. Devices at home are left alone." },
             { key: "allowed", type: "text", name: "Sites where nothing is blocked", hint: "example.com another.org", wide: true },
