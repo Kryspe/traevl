@@ -178,7 +178,11 @@ class AppTest {
         assertTrue("nothing was asked", "/never" in site.asked)
         text("Give me your password"); bar("127.0.0.1")
         go("127.0.0.1:${site.port}/evil"); page("Give me your password")
-        line("Pop up"); text("Written by the first page"); Thread.sleep(1500); bar("127.0.0.1")      // who wrote it, not where it says it goes
+        line("Pop up")
+        // by its title: the engine doesn't always tell a screen reader about a page that a script wrote
+        val end = SystemClock.uptimeMillis() + 15000
+        while (Web.current?.title != "Bank") { assertTrue("no pop-up", SystemClock.uptimeMillis() < end); Thread.sleep(200) }
+        Thread.sleep(1500); shot("popup"); bar("127.0.0.1")      // who wrote it, not where it says it goes
         see(By.descStartsWith("Tabs")).click(); line("Evil"); page("Give me your password")
         line("Again and again")
         repeat(2) { text("No way out"); see(By.text("127.0.0.1 says")); line("OK"); Thread.sleep(500) }
