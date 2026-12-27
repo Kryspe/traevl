@@ -1,0 +1,85 @@
+name: Android
+
+on:
+  push:
+    branches: [main, 'android*']
+    paths: ['android/**', '.github/workflows/android.yml']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { gradle-version: 9.9.4 }
+      - run: android/ublock.sh
+      - name: Rules for addresses, and build for the emulator
+        run: gradle -p android testX64DebugUnitTest assembleX64Debug assembleX64DebugAndroidTest --console=plain
+      - name: Let the emulator use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Use the app on an emulated phone
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          profile: pixel_7
+          cores: 4
+          ram-size: 4096M
+          disable-animations: true
+          script: |
+            gradle -p android connectedX64DebugAndroidTest --console=plain
+            adb install -r android/app/build/outputs/apk/x64/debug/app-x64-debug.apk
+            android/restart.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-pictures
+          path: |
+            android/app/build/outputs/connected_android_test_additional_output/
+            android/app/build/reports/androidTests/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with: { gradle-version: 9.9.4 }
+      - run: android/ublock.sh
+      - name: Build and sign
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE }}
+          TRAEVL_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE" ]; then
+            printf %s "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/traevl.p12"
+            export TRAEVL_KEYSTORE="$RUNNER_TEMP/traevl.p12"
+          fi
+          gradle -p android assembleArm64Release assembleArm32Release --console=plain
+          mkdir apk
+          for cpu in arm64 arm32; do cp android/app/build/outputs/apk/$cpu/release/*.apk "apk/traevl-android-$cpu.apk"; done
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          [ -z "$KEYSTORE" ] || for f in apk/*.apk; do "$tools/apksigner" verify --print-certs "$f" | head -3; done
+          rm -f "$RUNNER_TEMP/traevl.p12"
+          unzip -l apk/traevl-android-arm64.apk | grep -c "assets/extensions/ublock/_locales/"
+          ls -l apk; sha256sum apk/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: traevl-android, path: apk/, retention-days: 14 }
