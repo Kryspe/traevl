@@ -48,6 +48,8 @@ class Tab(val priv: Boolean, url: String, title: String, var saved: String? = nu
     /** Windows that the page opened in a row, and when the last one was closed. */
     var windows = 0
     var closed = 0L
+    /** Set while the tab is on its way out of such a page. */
+    var leaving: (() -> Unit)? = null
     /** Copies of files that the page got. */
     val copies = mutableListOf<java.io.File>()
     val home get() = url.isEmpty()
@@ -159,6 +161,15 @@ object Web {
         keep()
     }
 
+    /** Out of a page that opens one window after another. If its tab just closed, the script would run on without an end, and every page
+     *  in the same process would stand still with it. So the page gives way to an empty one while its script still waits for the answer. */
+    fun leave(tab: Tab, answer: () -> Unit) {
+        val end = { if (tab.leaving != null) { tab.leaving = null; answer(); close(tab) } }
+        tab.leaving = end
+        tab.session?.loadUri("about:blank") ?: end()
+        main.postDelayed(end, 3000)
+    }
+
     /** Extensions have to know which tab is in front too. */
     fun front(session: GeckoSession, on: Boolean) { session.setActive(on); runtime?.webExtensionController?.setTabActive(session, on) }
 
@@ -223,6 +234,7 @@ object Web {
     private class Navigation(val tab: Tab) : GeckoSession.NavigationDelegate {
         private var arrived = false; private var failed = false
         override fun onLocationChange(session: GeckoSession, url: String?, perms: List<GeckoSession.PermissionDelegate.ContentPermission>, byUser: Boolean) {
+            if (url == "about:blank") tab.leaving?.let { main.post(it); return }
             if (url == null || url == "about:blank" && !arrived) return       // every tab begins empty
             if (failed && url.startsWith("data:")) { failed = false; return }     // our own page about an error
             arrived = true

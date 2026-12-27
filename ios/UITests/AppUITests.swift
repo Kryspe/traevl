@@ -97,6 +97,7 @@ final class AppUITests: XCTestCase {
         try see("No way out"); shot("dialog"); app.alerts.buttons["Close this tab"].tap()
         try await Task.sleep(for: .seconds(1.5))
         XCTAssertFalse(app.alerts.firstMatch.exists, "the tab is still there")
+        try go("127.0.0.1:\(site.port)/two"); try see("This is the second page")       // its script doesn't hold up the next page
     }
 
     @MainActor func testAsk() async throws {

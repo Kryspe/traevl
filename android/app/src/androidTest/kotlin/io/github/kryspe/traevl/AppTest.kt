@@ -184,6 +184,8 @@ class AppTest {
         repeat(2) { text("No way out"); see(By.text("127.0.0.1 says")); line("OK"); Thread.sleep(500) }
         text("No way out"); shot("dialog"); see(By.text(java.util.regex.Pattern.compile("close this tab", java.util.regex.Pattern.CASE_INSENSITIVE))).click()
         see(By.descStartsWith("Tabs")); assertFalse("the tab is still there", phone.hasObject(By.text("No way out")))
+        // its script has ended too: otherwise it would hold up the next page, which gets the same process
+        see(By.desc("Tabs: 1")); go("127.0.0.1:${site.port}/two"); text("This is the second page")
     }
 
     @Test fun fromAnotherApp() {

@@ -29,7 +29,7 @@ object Prompts : PromptDelegate {
     fun end() = shown.toList().forEach { it.dismiss() }
     fun <D : Dialog> show(window: D, then: () -> Unit) = window.also { shown += it; it.setOnDismissListener { _ -> shown -= it; then() }; it.show() }
     /** The tab that asks, if the user is looking at it. A page behind it can't ask: it would look as if the one in front did. */
-    private fun front(session: GeckoSession) = Web.current?.takeIf { it.session == session }
+    private fun front(session: GeckoSession) = Web.current?.takeIf { it.session == session && it.leaving == null }
 
     private fun ask(session: GeckoSession, prompt: PromptDelegate.BasePrompt, build: AlertDialog.Builder.(who: String, done: (PromptDelegate.PromptResponse) -> Unit) -> Unit): Answer {
         val host = Web.activity; val tab = front(session)
@@ -37,11 +37,16 @@ object Prompts : PromptDelegate {
         if (System.currentTimeMillis() - tab.closed > 2000) tab.windows = 0
         val result = Answer()
         val done = { r: PromptDelegate.PromptResponse -> result.complete(r) }
+        var leave = false
         val window = show(AlertDialog.Builder(host).apply {
             build(Address.shown(tab.url), done)
             // some pages open one window after another, so that nobody gets away
-            if (++tab.windows > 2) setNeutralButton("Close this tab") { _, _ -> host.window.decorView.post { Web.close(tab) } }
-        }.create()) { tab.closed = System.currentTimeMillis(); if (!prompt.isComplete) done(prompt.dismiss()) }
+            if (++tab.windows > 2) setNeutralButton("Close this tab") { _, _ -> leave = true }
+        }.create()) {
+            tab.closed = System.currentTimeMillis()
+            val answer = { if (!prompt.isComplete) done(prompt.dismiss()) }
+            if (leave) Web.leave(tab, answer) else answer()
+        }
         prompt.delegate = object : PromptDelegate.PromptInstanceDelegate { override fun onPromptDismiss(p: PromptDelegate.BasePrompt) = window.dismiss() }
         return result
     }
