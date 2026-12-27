@@ -171,6 +171,7 @@ Tohle je verze pro počítač.
 - **Po restartu je všechno zpátky**, včetně Zpět a Vpřed u každé karty.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
+- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Kvůli baterii se dá vrátit na 60.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Každý web si pamatuje vlastní velikost.**
@@ -182,7 +183,7 @@ Tohle je verze pro počítač.
 <summary><b>Hesla</b> · 6</summary>
 
 - **Ukládají se do systémové klíčenky**, nikdy do souboru prohlížeče.
-- **Vyplní se, jen když si přihlášení vyberete**, a pouze na šifrovaných stránkách stejné domény. `example.com.evil.net` nedostane nic.
+- **Vyplní se, jen když si přihlášení vyberete**, a pouze na šifrovaných stránkách stejné domény, u několika firem jako Google a Microsoft i na jejich dalších doménách. Když se web zeptá na heslo až v dalším kroku, doplní se samo. `example.com.evil.net` nedostane nic.
 - **Silná nová hesla** prohlížeč navrhne a hned uloží, takže se neztratí.
 - **Dashlane** funguje přes vlastní program pro příkazovou řádku, který umí jen číst. Postup je [níže](#otázky).
 - **Import** z Chromu, Firefoxu nebo Dashlane.
@@ -249,7 +250,7 @@ Trævl sám neposílá žádné statistiky ani hlášení.
 2. Spusťte `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`.
 3. Spusťte `~/.local/bin/dcli sync` a přihlaste se.
 
-Prohlížeč vaše hlavní heslo nikdy neuvidí. Přihlašovací údaje umí číst, nová přidávat neumí.
+Prohlížeč vaše hlavní heslo nikdy neuvidí. Přihlašovací údaje umí číst, nové přidávat neumí. Protože programu od Dashlane trvá odpověď sekundu i déle, údaje pro daný web se načtou, jakmile se objeví přihlašovací formulář. Čekají nejvýš deset minut v paměti, nikdy v souboru.
 
 </details>
 

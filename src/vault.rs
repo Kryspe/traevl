@@ -67,6 +67,12 @@ pub mod qobject {
         /// Scheme, host and port the way the page itself sees them.
         #[qinvokable]
         fn origin(self: &Vault, address: &QString) -> QString;
+        /// Gets the passwords of a page's Dashlane logins ready, because its program takes a second or more.
+        #[qinvokable]
+        fn prepare(self: &Vault, address: &QString);
+        /// Those that are ready are wiped.
+        #[qinvokable]
+        fn forget(self: &Vault);
         /// Asks for the password or, with `code`, the one-time code of a login. `given` brings it with this number.
         #[qinvokable]
         fn secret(self: &Vault, id: &QString, code: bool) -> i32;
@@ -141,6 +147,20 @@ impl Drop for Secret {
         bytes.fill(0);
         std::hint::black_box(&bytes);
     }
+}
+
+/// Passwords from Dashlane for the sign-in pages that are open, for a few minutes. See `prepare`.
+struct Ready {
+    id: String,
+    password: Secret,
+    otp: Secret, // what its one-time codes are made of
+}
+static READY: Mutex<Vec<Ready>> = Mutex::new(Vec::new());
+
+fn ready(id: &str, code: bool) -> Option<Secret> {
+    let all = READY.lock().unwrap();
+    let one = all.iter().find(|r| r.id == id)?;
+    if code { one_time(&one.otp.0, std::time::UNIX_EPOCH.elapsed().ok()?.as_secs()) } else { Some(Secret(one.password.0.clone())) }
 }
 
 struct Pending {
@@ -226,8 +246,15 @@ fn registered(host: &str) -> Option<&str> {
     addr::parse_domain_name(host).ok()?.root()
 }
 
+/// Domains of one company with the same accounts.
+const SAME: [&[&str]; 8] = [
+    &["google.com", "youtube.com", "gmail.com"], &["microsoft.com", "microsoftonline.com", "live.com", "office.com", "outlook.com"], &["apple.com", "icloud.com"],
+    &["x.com", "twitter.com"], &["steampowered.com", "steamcommunity.com"], &["discord.com", "discordapp.com"], &["sony.com", "playstation.com"], &["seznam.cz", "szn.cz"],
+];
+
 fn fits(login: &Login, host: &str) -> bool {
-    login.host == host || !login.exact && registered(host).is_some_and(|own| registered(&login.host) == Some(own))
+    let near = |own: &str, theirs: &str| own == theirs || SAME.iter().any(|group| group.contains(&own) && group.contains(&theirs));
+    login.host == host || !login.exact && registered(host).zip(registered(&login.host)).is_some_and(|(own, theirs)| near(own, theirs))
 }
 
 // --- the system keyring ---
@@ -327,16 +354,61 @@ fn parse_dashlane(text: &str) -> Option<Vec<Login>> {
     Some(logins)
 }
 
+/// Puts these logins into `READY`.
+fn fetch(ids: &[String]) -> Option<()> {
+    let filters: Vec<String> = ids.iter().map(|id| format!("id={id}")).collect();
+    let mut arguments = vec!["password", "-o", "json"];
+    arguments.extend(filters.iter().map(String::as_str));
+    let mut list = dashlane_list(&dcli(&arguments)?.0)?;
+    let text = |one: &Value, key: &str| one[key].as_str().map(str::trim).filter(|t| !t.is_empty()).map(String::from);
+    let found: Vec<Ready> = list.as_array()?.iter().filter(|one| ids.iter().any(|id| one["id"] == *id)).filter_map(|one| Some(Ready {
+        id: text(one, "id")?,
+        password: Secret(one["password"].as_str()?.into()),
+        otp: Secret(text(one, "otpUrl").or_else(|| text(one, "otpSecret")).unwrap_or_default()),
+    })).collect();
+    wipe(&mut list);
+    let mut all = READY.lock().unwrap();
+    all.retain(|r| !ids.contains(&r.id));
+    all.extend(found);
+    Some(())
+}
+
 fn dashlane_secret(id: &str, code: bool) -> Option<Secret> {
-    let filter = format!("id={id}");
+    if let Some(secret) = ready(id, code) {
+        return Some(secret); // it has come while this waited in line
+    }
     if code {
-        let text = dcli(&["password", "-f", "otp", "-o", "console", &filter])?;
+        let text = dcli(&["password", "-f", "otp", "-o", "console", &format!("id={id}")])?;
         return Some(Secret(text.0.lines().rfind(|l| !l.is_empty() && l.bytes().all(|b| b.is_ascii_digit()))?.into()));
     }
-    let mut list = dashlane_list(&dcli(&["password", "-o", "json", &filter])?.0)?;
-    let password = list.as_array()?.iter().find(|one| one["id"] == id).and_then(|one| Some(Secret(one["password"].as_str()?.into())));
-    wipe(&mut list);
-    password
+    fetch(&[id.into()])?;
+    ready(id, false)
+}
+
+/// The code for this second (RFC 6238), from a secret or an otpauth:// address. None for the rare kinds, which are left to Dashlane.
+fn one_time(source: &str, now: u64) -> Option<Secret> {
+    let (mut key, mut digits, mut period) = (Secret(source.into()), 6, 30);
+    if source.contains("://") {
+        let address = url::Url::parse(source).ok().filter(|a| a.scheme() == "otpauth" && a.host_str() == Some("totp"))?;
+        for (name, value) in address.query_pairs() {
+            match &*name {
+                "secret" => key = Secret(value.into_owned()),
+                "digits" => digits = value.parse().ok().filter(|d| (6..=8).contains(d))?,
+                "period" => period = value.parse().ok().filter(|p| *p > 0)?,
+                "algorithm" if value != "SHA1" => return None,
+                _ => {}
+            }
+        }
+    }
+    let plain = Secret(key.0.chars().filter(|c| !c.is_whitespace() && !matches!(c, '-' | '=')).collect::<String>().to_ascii_uppercase());
+    let mut bytes = data_encoding::BASE32_NOPAD.decode(plain.0.as_bytes()).ok().filter(|b| !b.is_empty())?;
+    let mut mac = <hmac::Hmac<sha1::Sha1> as hmac::KeyInit>::new_from_slice(&bytes).ok()?;
+    bytes.fill(0);
+    hmac::Mac::update(&mut mac, &(now / period).to_be_bytes());
+    let sum = hmac::Mac::finalize(mac).into_bytes();
+    let at = (sum[19] & 15) as usize;
+    let number = u32::from_be_bytes(sum[at..at + 4].try_into().ok()?) & 0x7fff_ffff;
+    Some(Secret(format!("{:0digits$}", number % 10_u32.pow(digits as u32))))
 }
 
 fn wipe(value: &mut Value) {
@@ -427,7 +499,8 @@ impl qobject::Vault {
     fn load(mut self: Pin<&mut Self>) {
         if !self.loaded {
             self.as_mut().rust_mut().loaded = true;
-            self.refresh();
+            self.as_mut().refresh();
+            self.ask_dashlane(false); // so that the names are there before the first form
         }
     }
 
@@ -454,6 +527,7 @@ impl qobject::Vault {
         if state == "asking" || !again && self.asked.is_some_and(|at| at.elapsed() < fresh) {
             return;
         }
+        if again { self.forget() }
         self.as_mut().rust_mut().asked = Some(Instant::now());
         self.as_mut().set_dashlane(QString::from("asking"));
         let qt = self.qt_thread();
@@ -490,9 +564,26 @@ impl qobject::Vault {
         QString::from(&site(&address.to_string()).filter(|site| site.trusted).map(|site| site.origin).unwrap_or_default())
     }
 
+    fn prepare(&self, address: &QString) {
+        let Some(site) = site(&address.to_string()).filter(|site| site.trusted) else { return };
+        let ids: Vec<String> = self.for_host(&site.host).iter().filter(|login| login.dashlane).take(8).map(|login| login.id.clone()).collect();
+        run(&DASHLANE, move || {
+            let missing: Vec<String> = ids.into_iter().filter(|id| !READY.lock().unwrap().iter().any(|r| r.id == *id)).collect();
+            if !missing.is_empty() { fetch(&missing); }
+        });
+    }
+
+    fn forget(&self) {
+        READY.lock().unwrap().clear();
+    }
+
     fn secret(&self, id: &QString, code: bool) -> i32 {
         let (id, ticket, qt) = (id.to_string(), TICKET.fetch_add(1, Ordering::Relaxed), self.qt_thread());
         let theirs = self.theirs.iter().any(|login| login.id == id);
+        if let Some(secret) = ready(&id, code).filter(|_| theirs) {
+            let _ = qt.queue(move |vault| vault.given(ticket, QString::from(&secret.0))); // later, because the number has to be known first
+            return ticket;
+        }
         run(if theirs { &DASHLANE } else { &KEYRING }, move || {
             let secret = if theirs { dashlane_secret(&id, code) } else { id.split_once(' ').and_then(|(host, user)| lookup(host, user)) };
             let _ = qt.queue(move |vault| vault.given(ticket, secret.map(|s| QString::from(&s.0)).unwrap_or_default()));
@@ -667,6 +758,8 @@ mod tests {
         assert!(fit("example.co.uk", "https://shop.example.co.uk"));
         assert!(fit("https://příklad.cz", "https://www.xn--pklad-zsa96e.cz/"));
         assert!(fit("http://example.com", "https://example.com"));
+        assert!(fit("outlook.com", "https://login.microsoftonline.com")); // one company
+        assert!(!fit("outlook.com", "https://accounts.google.com"));
         // others
         assert!(!fit("example.com", "https://example.com.evil.net"));
         assert!(!fit("example.com", "https://badexample.com"));
@@ -692,6 +785,19 @@ mod tests {
         let text = "attribute.application = traevl\nattribute.user = \nattribute.host = b.example\nattribute.kind = login\n\
                     attribute.host = a.example\nattribute.application = traevl\nattribute.user = me = you\nattribute.kind = login\n";
         assert_eq!(parse_names(text), [Login::saved("a.example", "me = you"), Login::saved("b.example", "")]);
+    }
+
+    #[test]
+    fn one_time_codes() {   // the examples of RFC 6238
+        const KEY: &str = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+        let code = |source: &str, now| one_time(source, now).map(|s| s.0.clone());
+        let long = format!("otpauth://totp/A:me?secret={KEY}&digits=8&period=30&algorithm=SHA1");
+        for (now, wanted) in [(59, "94287082"), (1111111109, "07081804"), (20000000000, "65353130")] {
+            assert_eq!(code(&long, now).as_deref(), Some(wanted));
+            assert_eq!(code(KEY, now).as_deref(), Some(&wanted[2..]));
+        }
+        assert_eq!(code("gezd gnbv gy3t qojq gezd gnbv gy3t qojq", 59), code(KEY, 59));
+        assert!(["", "ABC", "otpauth://hotp/A?secret=GEZDGNBV&counter=1", &long.replace("SHA1", "SHA256")].iter().all(|s| code(s, 59).is_none()));
     }
 
     #[test]

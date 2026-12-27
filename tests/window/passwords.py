@@ -1,4 +1,4 @@
-import re
+import re, base64, hmac, struct
 from common import *
 FORM = """<body style='margin:0;font:16px sans-serif'><style>input,button{position:absolute;left:40px;width:300px;height:40px;box-sizing:border-box}#u{top:40px}#p{top:120px}#b{top:200px}</style>"""
 WATCH = "<script>addEventListener('change',()=>fetch('/state',{method:'POST',body:JSON.stringify([...document.querySelectorAll('input')].map(e=>e.value))}));console.log('hello from the page')</script>"
@@ -11,12 +11,16 @@ P = {"/login": LOGIN, "/in": "<title>In</title><h1>Welcome</h1>", "/react": REAC
      "/join": FORM + "<title>Join</title><form method=post action=/in><input id=u name=email type=email><input id=p type=password autocomplete=new-password maxlength=16><button id=b>Join</button></form>" + WATCH,
      "/code": FORM + "<title>Code</title><form method=post action=/in><input id=u autocomplete=one-time-code></form>" + WATCH,
      "/self": LOGIN + "<script>setTimeout(()=>{u.focus();u.click();u.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true}));p.value='x';document.forms[0].requestSubmit&&0},600)</script>",
+     # asks for the name first, in Czech, and for the password on the next step
+     "/prihlaseni": FORM + "<title>Step</title><form onsubmit='return next()'><input id=u name=email></form>" + WATCH + "<script>function next(){fetch('/state',{method:'POST',body:JSON.stringify(['step',u.value])});document.forms[0].innerHTML='<input id=p type=password>';p.focus();return false}</script>",
+     # every field is a part of its own
+     "/parts": FORM + "<title>Parts</title><x-field kind=text top=40></x-field><x-field kind=password top=120></x-field><script>customElements.define('x-field',class extends HTMLElement{connectedCallback(){this.attachShadow({mode:'open'}).innerHTML=`<input name=${this.getAttribute('kind')} type=${this.getAttribute('kind')} style='position:absolute;left:40px;width:300px;height:40px;box-sizing:border-box;top:${this.getAttribute('top')}px'>`}});addEventListener('input',()=>fetch('/state',{method:'POST',body:JSON.stringify([...document.querySelectorAll('x-field')].map(e=>e.shadowRoot.firstChild.value))}))</script>",
      "/framed": f"<body style='margin:0'><iframe src=/login style='border:0;width:600px;height:400px'></iframe>"}
 s = Site(P); base = f"http://localhost:{s.port}"; host = f"localhost:{s.port}"
 bin = HOLD / "fakes"; shutil.rmtree(bin, ignore_errors=True); bin.mkdir(parents=True)
 def script(name, text): (bin / name).write_text("#!/bin/sh\n" + text); (bin / name).chmod(0o755)
 script("secret-tool", 'echo "$@" >> "$RIG/tool.log"; [ -e "$RIG/no-keyring" ] && exit 1; [ "$1" = store ] && [ -e "$RIG/slow" ] && sleep 1.5; exec /usr/bin/secret-tool "$@"\n')
-script("dcli", f'''echo "$@" >> "$RIG/dcli.log"
+script("dcli", f'''echo "$@" >> "$RIG/dcli.log"; sleep 1.2   # as slow as the real one
 case "$*" in
 status) cat "$RIG/dcli-status" ;;
 "password -o json") cat {bin}/all.json ;;
@@ -25,7 +29,7 @@ status) cat "$RIG/dcli-status" ;;
 *) exit 1 ;;
 esac
 ''')
-(bin / "all.json").write_text(json.dumps([{"id": "{D-1}", "title": "Local", "url": base, "login": "dash", "password": 'Dash"\\pw-9', "otpSecret": "ABC", "subdomainOnly": "false"}, {"id": "{D-3}", "title": "Mail", "url": f"http://mail.near.localhost:{s.port}", "login": "me@x.cz", "password": "Mail-pw-9", "subdomainOnly": "false"}, {"id": "{D-2}", "title": "Else", "url": "https://example.org", "email": "a@b.c", "password": "Else-pw-9"}]) + "\n")
+(bin / "all.json").write_text(json.dumps([{"id": "{D-1}", "title": "Local", "url": base, "login": "dash", "password": 'Dash"\\pw-9', "otpSecret": "GEZD GNBV GY3T QOJQ", "subdomainOnly": "false"}, {"id": "{D-3}", "title": "Mail", "url": f"http://mail.near.localhost:{s.port}", "login": "me@x.cz", "password": "Mail-pw-9", "subdomainOnly": "false"}, {"id": "{D-2}", "title": "Else", "url": "https://example.org", "email": "a@b.c", "password": "Else-pw-9"}]) + "\n")
 def new(n, **more):
     r = Rig(n, keyring=True, path=str(bin), settings={"welcomed": True, **more}); (r.dir / "dcli-status").write_text("Logged in: No\n"); return r
 def signed_in(r): (r.dir / "dcli-status").write_text("Logged in: Yes\nLogin: x@example.com\nLocked: No\n")
@@ -33,6 +37,9 @@ def kept(r, user, at=None): return subprocess.run(["/usr/bin/secret-tool", "look
 def drafts(r): return re.findall(r"attribute.user = (.*not saved yet.*)", (lambda p: p.stdout + p.stderr)(subprocess.run(["/usr/bin/secret-tool", "search", "--all", "application", "traevl", "kind", "login"], env=r.env, capture_output=True, text=True)))
 def states(): return [json.loads(x[4]) for x in s.seen if x[2] == "/state"]
 def posts(): return [urllib.parse.unquote_plus(x[4].decode()) for x in s.seen if x[2] == "/in" and x[0] == "POST"]
+ONE = "password -o json id={D-1}"
+def calls(r): log = r.dir / "dcli.log"; return log.read_text().splitlines() if log.exists() else []
+def one_time(back=0): sum = hmac.digest(base64.b32decode("GEZDGNBVGY3TQOJQ"), struct.pack(">Q", int(time.time()) // 30 - back), "sha1"); at = sum[19] & 15; return f"{(int.from_bytes(sum[at:at + 4]) & 0x7fffffff) % 10**6:06}"
 def tone(r, x, y): return tuple(r.x.screen().root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3])
 def everywhere(r, word): return [str(p.relative_to(r.dir)) for p in r.dir.rglob("*") if p.is_file() and not p.is_socket() and word.encode() in p.read_bytes()]
 U, PW, B, WHITE = (430, 112), (430, 192), (430, 272), (255, 255, 255)
@@ -84,16 +91,20 @@ finally: r.stop()
 
 results.clear(); r = new(21); signed_in(r)   # the first desktop has ended
 try:
-    r.start(base + "/login"); time.sleep(0.5); r.click(*U); time.sleep(0.8); r.shot("1-list"); before = states(); r.click(*ROW); time.sleep(0.8); r.shot("2-filled")
-    ok("a Dashlane login is filled in", states()[len(before):][-1:] == [["dash", 'Dash"\\pw-9']], states())
-    asked = (r.dir / "dcli.log").read_text().splitlines(); ok("dcli is asked once, then for one login", asked == ["status", "password -o json", "password -o json id={D-1}"], asked)
+    r.start(base + "/login"); r.click(*U); time.sleep(0.3); r.shot("0-asking"); ok("while Dashlane is asked, the list says so", tone(r, *ROW) != WHITE and calls(r)[-1:] != [ONE], calls(r))
+    r.wait(lambda: calls(r)[-1:] == [ONE], 8); time.sleep(1.5); r.shot("1-list"); before = states(); r.click(*ROW, pause=0.3); r.shot("2-filled")
+    ok("a Dashlane login is filled in at once", states()[len(before):][-1:] == [["dash", 'Dash"\\pw-9']], states())
+    ok("dcli is asked once, then for one login", calls(r) == ["status", "password -o json", ONE], calls(r))
     sign_in(r, "dash", "Other-pw"); r.shot("3-silent"); ok("what Dashlane has isn't offered", posts()[-1] == "user=dash&pass=Other-pw" and tone(r, 1000, 78) == WHITE)
-    addr(r, base + "/code"); r.key("ctrl+shift+l"); time.sleep(0.5); r.shot("4-key-list"); r.key("esc"); r.click(*U); time.sleep(0.5); r.shot("5-code"); r.click(*ROW); time.sleep(0.8); r.shot("6-code"); ok("a one-time code is filled in", states()[-1] == ["246810"], states()[-1])
+    addr(r, base + "/code"); r.key("ctrl+shift+l"); time.sleep(0.5); r.shot("4-key-list"); r.key("esc"); r.click(*U); time.sleep(0.5); r.shot("5-code"); r.click(*ROW, pause=0.3); r.shot("6-code"); ok("a one-time code is filled in at once", states()[-1] in ([one_time()], [one_time(1)]), states()[-1])
+    addr(r, base + "/prihlaseni"); r.click(*U); time.sleep(0.4); r.shot("6-name"); r.click(*ROW, pause=0.3); r.key("enter"); time.sleep(0.5); r.shot("6-step"); ok("the password follows on the next step", states()[-2:] == [["step", "dash"], ['Dash"\\pw-9']], states()[-2:])
+    addr(r, base + "/parts"); r.click(*U); time.sleep(0.4); r.shot("6-parts"); r.click(*ROW, pause=0.4); ok("fields that are parts of their own are filled in", states()[-1] == ["dash", 'Dash"\\pw-9'], states()[-1])
+    ok("without asking dcli again", calls(r) == ["status", "password -o json", ONE], calls(r))
     addr(r, base + "/login"); r.key("ctrl+shift+l"); time.sleep(0.6); r.shot("7-keys"); r.key("enter"); time.sleep(0.8); r.shot("8-keys"); ok("the shortcut and Enter fill in", states()[-1] == ["dash", 'Dash"\\pw-9'], states()[-1])
     addr(r, f"http://shop.near.localhost:{s.port}/join"); r.click(*U); r.type("me@x.cz"); r.click(*PW); time.sleep(0.5); r.click(400, 240); time.sleep(0.7); r.shot("8-made"); made = states()[-1][1]; r.click(*SAVE); time.sleep(0.8); ok("a password made here is offered although Dashlane knows the name from a sibling", len(made) == 16 and kept(r, "me@x.cz", f"shop.near.localhost:{s.port}") == made, made)
     r.key("ctrl+comma"); time.sleep(0.5); r.type("dashlane"); time.sleep(0.6); r.shot("9-settings")
     r.key("esc"); r.click(1100, 700); left = everywhere(r, "pw-9"); ok("no Dashlane password in files or arguments", not left, left)
     r.key("ctrl+q"); ok("nothing holds up the end", r.wait(lambda: r.browser.poll() is not None, 6) and r.browser.returncode == 0, r.browser.poll()); (r.dir / "dcli-status").write_text("Logged in: Yes\nLocked: Yes\n"); r.start("--private", base + "/login"); time.sleep(0.6); sign_in(r, "me", "Secret-6"); r.shot("10-private"); ok("a private window never offers to save", posts()[-1].endswith("Secret-6") and tone(r, 1000, 78) == WHITE)
-    ok("a locked Dashlane isn't asked for logins", (r.dir / "dcli.log").read_text().splitlines()[-1] == "status")
+    r.wait(lambda: calls(r)[-1] == "status", 5); time.sleep(1.5); addr(r, base + "/login"); r.click(*U); time.sleep(0.4); r.shot("11-locked"); ok("a locked Dashlane says so and isn't asked for logins", tone(r, *ROW) != WHITE and calls(r)[-1] == "status", calls(r)[-1])
     done(r)
 finally: r.stop()

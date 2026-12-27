@@ -180,6 +180,7 @@ This is the version for the computer.
 - **Everything is back after a restart**, with Back and Forward of every tab.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
+- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. You can go back to 60 to save battery.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Each site keeps its own size.**
@@ -191,7 +192,7 @@ This is the version for the computer.
 <summary><b>Passwords</b> · 6</summary>
 
 - **Saved in your system keyring**, never in a file of the browser.
-- **Filled in only when you choose a login**, and only on encrypted pages of the same registered domain. `example.com.evil.net` gets nothing.
+- **Filled in only when you choose a login**, and only on encrypted pages of the same registered domain, or of the same company for a few such as Google and Microsoft. When a site asks for the password on the next step, it follows by itself. `example.com.evil.net` gets nothing.
 - **Strong new ones** are suggested and saved at once, so they can't get lost.
 - **Dashlane** works through its own command line program, which can only read. See [below](#questions).
 - **Import** from Chrome, Firefox or Dashlane.
@@ -258,7 +259,7 @@ Trævl itself sends no statistics and no reports.
 2. Run `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`.
 3. Run `~/.local/bin/dcli sync` and sign in.
 
-The browser never sees your master password. It can read your logins, not add new ones.
+The browser never sees your master password. It can read your logins, not add new ones. Because Dashlane's program takes a second or more, the logins of a site are fetched as soon as its sign-in form is there. They wait in memory for ten minutes at most, never in a file.
 
 </details>
 

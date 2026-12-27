@@ -31,7 +31,7 @@ Item {
         aiIgpu: false, aiEnter: true, aiWidth: 380, aiFont: 100,
         agent: true, agentPaused: false, agentEval: true, agentBlocked: "", agentAsk: "risky", agentModel: "claude-sonnet-5-6", agentEffort: "medium",
 
-        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, cacheMb: 200, flags: "",
+        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, fullRate: true, cacheMb: 200, flags: "",
         openAt: "", userAgent: "", devtools: "right", scripts: true, extensions: [], keys: {}
     })
     readonly property var first: load()    // what the browser started with

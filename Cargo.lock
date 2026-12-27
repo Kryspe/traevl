@@ -1210,6 +1210,7 @@ dependencies = [
  "data-encoding",
  "hmac",
  "serde_json",
+ "sha1",
  "sha2",
  "tungstenite",
  "url",

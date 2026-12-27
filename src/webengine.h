@@ -9,6 +9,7 @@
 #include <QtGui/QHoverEvent>
 #include <QtGui/QMouseEvent>
 #include <QtGui/QKeySequence>
+#include <QtGui/QScreen>
 #include <QtQuick/QQuickItem>
 #include <QtQuick/QQuickWindow>
 #include <QtWebEngineCore/QWebEngineCookieStore>
@@ -17,11 +18,19 @@
 #include <QtWebEngineCore/QtWebEngineCore>
 #include <QtWebEngineQuick/QQuickWebEngineProfile>
 #include <QtWebEngineQuick/QtWebEngineQuick>
+#include <algorithm>
 #include <atomic>
 
 inline std::atomic<bool> block_third_party_cookies{true};
 
 inline void start_webengine() { QtWebEngineQuick::initialize(); }
+/// Pictures per second of the fastest screen.
+inline double fastest_screen() {
+    double most = 0;
+    for (const QScreen *screen : QGuiApplication::screens())
+        most = std::max(most, screen->refreshRate());
+    return most;
+}
 inline void set_cookie_block(bool on) { block_third_party_cookies = on; }
 
 // where the user has turned blocking off, so the page gets all its cookies too

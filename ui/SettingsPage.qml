@@ -172,6 +172,7 @@ Rectangle {
         { id: "advanced", name: "Advanced", glyph: "adjustments", rows: [
             { head: "Engine" },
             { key: "shareProcesses", name: "Tabs of one site share a process", about: "Uses less memory. If one crashes, the others of that site go too.", restart: true },
+            { key: "fullRate", name: "Draw as fast as the screen can", words: "fps hz refresh rate smooth 60 120 144 240 battery", about: "Turn it off for 60 pictures a second, which saves battery while things move.", restart: true },
             { key: "gpu", name: "Use the graphics card", about: "Turn it off if pages flicker or stay blank.", restart: true },
             { key: "cacheMb", type: "slider", name: "Size of the cache", words: "saved parts of sites disk space", from: 50, to: 1000, step: 50, unit: " MB", restart: true },
             { head: "For developers" },

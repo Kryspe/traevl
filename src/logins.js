@@ -21,13 +21,15 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
     const shown = el => !el.disabled && !el.readOnly && el.getClientRects().length > 0 && el.checkVisibility({ visibilityProperty: true })
     const isPassword = el => (el.type === "password" || passwords.has(el)) && !uses(el, "one-time-code") && !/\bcc-/.test(attribute(el, "autocomplete"))
     const isText = el => /^(text|email|tel)$/.test(el.type) && !passwords.has(el) && !uses(el, "one-time-code")
-    const inputs = root => [...root.querySelectorAll("input")].filter(shown)
+    // some pages build every field as a part of its own (open shadow roots), so there the whole page is searched
+    const deep = root => [...root.querySelectorAll("*")].flatMap(e => e instanceof HTMLInputElement ? [e] : e.shadowRoot ? deep(e.shadowRoot) : [])
+    const inputs = root => (root === document && root.querySelector("input") ? [...root.querySelectorAll("input")] : deep(document)).filter(shown)
 
     function isName(el) {   // for forms that ask for the password later
         if (!isText(el)) return false
         const own = attribute(el, "name") + " " + el.id, form = el.form ? ["id", "class", "action", "name"].map(key => attribute(el.form, key)).join(" ") : ""
-        return uses(el, "username") || /user.?(name|id)|login|identifi/i.test(own)
-            || (el.type === "email" || /e.?mail/i.test(own)) && /log.?in|sign.?in|auth|account|session/i.test(location.pathname + " " + form)
+        return uses(el, "username") || /user.?(name|id)|login|identifi|uzivatel/i.test(own)
+            || (el.type === "email" || uses(el, "email") || /e.?mail|jmeno/i.test(own)) && /log.?in|sign.?in|auth|account|session|prihl/i.test(location.host + location.pathname + " " + form)
     }
     function parts(el) {
         const all = inputs(el.getRootNode()).filter(e => e.form === el.form), pass = all.filter(isPassword), at = all.indexOf(pass[0])
@@ -45,9 +47,10 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
         return p.pass.includes(el) || p.user === el && (!p.pass.length || p.fresh.length < p.pass.length) ? "login" : ""
     }
 
-    function tell(what) {
-        const box = field?.isConnected ? field.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 }
-        console.debug("NONCE " + JSON.stringify({ what, kind: field ? kind(field) : "", x: box.x, y: box.y, width: box.width, height: box.height, longest: field?.maxLength ?? -1 }))
+    function tell(what, el = field) {
+        const box = el?.isConnected ? el.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 }
+        // `asks`: for a password, and nothing is typed yet
+        console.debug("NONCE " + JSON.stringify({ what, kind: el ? kind(el) : "", asks: !!el && isPassword(el) && !read(el), x: box.x, y: box.y, width: box.width, height: box.height, longest: el?.maxLength ?? -1 }))
     }
     function show(el) { field = el; open = true; tell("open") }
     function hide() { if (open) { open = listing = false; tell("away") } }
@@ -75,6 +78,8 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
         // moving here with Tab opens the list, but a page moving the focus by itself doesn't
         performance.now() - tabbed < 300 ? show(el) : tell("near")
     }, true)
+    // the browser gets the logins ready while people are still looking for the field
+    addEventListener("load", () => { const el = inputs(document).filter(e => isPassword(e) || isName(e) || uses(e, "one-time-code")).slice(0, 8).find(e => /login|code/.test(kind(e))); if (el) tell("near", el) })
     addEventListener("focusout", event => { const el = target(event); if (el instanceof HTMLInputElement && isText(el) && kind(el)) name = read(el).trim(); hide() }, true)
     addEventListener("click", event => {
         if (!event.isTrusted) return
@@ -107,7 +112,7 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
     function set(el, value) {
         // the plain setter: frameworks put their own on the element, and must notice a change
         own.set.call(el, value)
-        for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true }))
+        for (const type of ["input", "change"]) el.dispatchEvent(new Event(type, { bubbles: true, composed: type === "input" }))
     }
     globalThis.logins = {
         isPassword,
@@ -126,7 +131,7 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
             if (p.user && given.user) set(p.user, given.user)
             const pass = p.pass.find(e => !p.fresh.includes(e)) ?? p.pass[0]
             if (pass) set(pass, given.password)
-            return {}
+            return { half: !pass || attribute(pass, "aria-hidden") === "true" }     // the page asks for the password later
         }
     }
 }

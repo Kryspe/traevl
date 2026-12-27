@@ -36,6 +36,7 @@ pub mod qobject {
         fn qt_programs() -> QString;
         fn page_first(keys: &QString);
         fn use_token(token: &QString);
+        fn fastest_screen() -> f64;
     }
 
     unsafe extern "RustQt" {
@@ -377,6 +378,48 @@ pub fn prepare() {
         let _ = fs::create_dir_all(spelling::folder());
         env::set_var("QTWEBENGINE_DICTIONARIES_PATH", spelling::folder());
     }
+}
+
+/// Chromium begins with 60 pictures a second and waits to hear what the screen can do, but Qt never tells it
+/// (https://github.com/qutebrowser/qutebrowser/issues/4397). That number is among the constants of the library exactly once, together with
+/// a zero, and only the parts that pace the drawing read it. So it is changed there, in the memory of this program and not in the file.
+/// Where it isn't found once, as may happen with another Qt, everything stays at 60. To be called before the first page.
+/// shortcut: a faster screen that is plugged in later counts from the next start
+pub fn full_rate() -> Option<()> {
+    let rate = qobject::fastest_screen();
+    if settings()["fullRate"] == false || !(61.0..=1000.0).contains(&rate) {
+        return None;
+    }
+    const OLD: [i64; 2] = [0, 16_666]; // when it began, and microseconds from one picture to the next
+    let bytes: Vec<u8> = OLD.iter().flat_map(|n| n.to_le_bytes()).collect();
+    let maps = fs::read_to_string("/proc/self/maps").ok()?;
+    let mut found = Vec::new();
+    for line in maps.lines().filter(|line| line.contains(" r--p ") && line.contains("/libQt6WebEngineCore.so")) {
+        let mut words = line.split_ascii_whitespace();
+        let (start, end) = words.next()?.split_once('-')?;
+        let number = |text| usize::from_str_radix(text, 16).ok();
+        let (start, end, at) = (number(start)?, number(end)?, number(words.nth(1)?)?);
+        // from the file, because all that is looked at in memory would stay there
+        let mut part = vec![0; end - start];
+        let file = fs::File::open(&line[line.find('/')?..]).ok()?;
+        let length = std::os::unix::fs::FileExt::read_at(&file, &mut part, at as u64).ok()?;
+        found.extend(part[..length].chunks_exact(16).enumerate().filter(|(_, pair)| *pair == bytes).map(|(i, _)| start + i * 16));
+    }
+    let &[place] = &found[..] else { return None };
+    let (page, constant) = (place & !0xfff, place as *mut [i64; 2]);
+    // SAFETY: the library stays loaded, the place is aligned and lies in one page, and no page of the web is open yet that could read it
+    unsafe {
+        if constant.read_volatile() != OLD || mprotect(page as *mut c_void, 4096, 3) != 0 {
+            return None;
+        }
+        constant.write_volatile([0, (1e6 / rate) as i64]);
+        mprotect(page as *mut c_void, 4096, 1);
+    }
+    Some(())
+}
+
+extern "C" {
+    fn mprotect(start: *mut c_void, length: usize, rights: i32) -> i32; // 1 read, 2 write
 }
 
 #[link(name = "fontconfig")]

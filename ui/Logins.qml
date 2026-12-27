@@ -18,6 +18,8 @@ Rectangle {
     property var spot: null            // the field on the page, as the page part described it
     property string wanted: ""         // the list ("field" or "keys") that shows if Dashlane finds something
     property bool told: false
+    property string near: ""           // the address of a page with a sign-in form: its Dashlane logins are kept ready
+    property var later: null           // {login, origin, until}: chosen on a page that asks for the password on the next one
     readonly property string nonce: Vault.nonce() + " "
     readonly property string address: win.view?.address ?? ""
     // empty where logins must not be used: others could read or change the page
@@ -26,8 +28,10 @@ Rectangle {
     readonly property bool listing: menu.opened
 
     onHostChanged: if (host) Vault.load()
-    onAddressChanged: { wanted = ""; asked = null; menu.close() }
-    onHereChanged: if (menu.opened && spot?.kind !== "new" || wanted) show(wanted || (menu.focus ? "keys" : "field"))
+    onAddressChanged: { wanted = ""; asked = null; near = ""; menu.close() }
+    onHereChanged: { warm(); if (menu.opened && spot?.kind !== "new" || wanted) show(wanted || (menu.focus ? "keys" : "field")) }
+    Timer { id: cooling; interval: 600000; onTriggered: Vault.forget() }
+    function warm() { if (near && near === address && here.some(l => l.dashlane)) { Vault.prepare(address); if (!cooling.running) cooling.start() } }
     Connections { target: logins.win; function onPlaceChanged() { menu.close() } }
 
     function mayAsk(name) { return Cfg.v.savePasswords && !Cfg.priv && !!name && !win.risky.includes(name) && !Cfg.v.neverSave.split(/\s+/).includes(name) }
@@ -54,7 +58,9 @@ Rectangle {
             case "Enter": menu.contentItem.currentItem?.run(); return
             case "Escape": menu.close(); return
         }
+        if (news.kind === "login" || news.kind === "code") { near = address; warm() }    // before the names are asked for again, which takes longer
         if (news.kind !== "new") Vault.askDashlane(false)
+        if (news.asks && news.kind === "login" && later?.origin === Vault.origin(address) && Date.now() < later.until) { choose(later.login, false); return }
         if (news.what === "open") { spot = news; show("field") }
     }
     function take(page) {
@@ -77,7 +83,11 @@ Rectangle {
             if (mayAsk(host) && Vault.keyring === "ready") rows.push({ name: "Use a strong password", glyph: "key", keys: text, run: careful(() => useStrong(text)) })
         } else for (const l of here) if (!code || l.code)
             rows.push({ name: l.user || l.title || "No user name", glyph: code ? "clock" : "key", keys: [l.host !== host ? l.host : "", l.dashlane ? "Dashlane" : ""].filter(Boolean).join(" · "), run: careful(() => choose(l, code)) })
-        wanted = rows.length ? "" : how
+        const waits = !rows.length && !!field && field.kind !== "new", state = Vault.dashlane
+        if (waits && state === "asking") rows.push({ name: "Asking Dashlane…", glyph: "clock", off: true })
+        else if (waits && /^(locked|failed)$/.test(state))
+            rows.push({ name: state === "failed" ? "Dashlane didn't answer" : "Dashlane is locked", glyph: "lock", keys: "What to do", run: careful(() => win.settings("passwords")) })
+        wanted = rows.length && !(waits && state === "asking") ? "" : how
         if (!rows.length) {
             menu.close()
             if (field) return
@@ -99,7 +109,7 @@ Rectangle {
         menu.page = field ? win.view : null
         menu.tell(true)
     }
-    function choose(login, code) { asked = { ticket: Vault.secret(login.id, code), login, code, origin: Vault.origin(address) } }
+    function choose(login, code) { later = null; asked = { ticket: Vault.secret(login.id, code), login, code, origin: Vault.origin(address) } }
     property var making: []            // {host, ticket}: passwords that were just made, until the keyring has answered. The page has to fill them in for a ticket
     Timer { interval: 100000; running: logins.making.some(m => !m.ticket); onTriggered: logins.making = logins.making.filter(m => m.ticket) }     // it went away in the middle
     function useStrong(text) {
@@ -134,7 +144,8 @@ Rectangle {
             if (ticket !== a?.ticket) return
             logins.asked = null
             if (!secret) logins.win.say(a.login.dashlane ? "Dashlane didn't give it. Is it unlocked?" : "The keyring didn't give the password")
-            else logins.fill(a.code ? { origin: a.origin, code: secret } : { origin: a.origin, user: a.login.user.replace(/ \(not saved yet \d+\)$/, ""), password: secret })
+            else logins.fill(a.code ? { origin: a.origin, code: secret } : { origin: a.origin, user: a.login.user.replace(/ \(not saved yet \d+\)$/, ""), password: secret },
+                done => { if (done?.half) logins.later = { login: a.login, origin: a.origin, until: Date.now() + 120000 } })
         }
         function onOffered(host, user, update, ticket, made) {   // perhaps there is nothing to save, or something waits no more
             logins.making = logins.making.filter(m => m.ticket !== ticket)
