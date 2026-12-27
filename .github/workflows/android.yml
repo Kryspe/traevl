@@ -24,8 +24,10 @@ jobs:
       - run: android/ublock.sh
       - name: Rules for addresses, and build for the emulator
         run: gradle -p android testX64DebugUnitTest assembleX64Debug assembleX64DebugAndroidTest --console=plain
-      - name: Let the emulator use the processor directly
+      - name: Make room for the emulator, and let it use the processor directly
         run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /home | tail -1
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
@@ -37,7 +39,9 @@ jobs:
           target: google_apis
           profile: pixel_7
           cores: 4
+          emulator-boot-timeout: 300
           ram-size: 4096M
+          disk-size: 4096M
           disable-animations: true
           script: |
             gradle -p android connectedX64DebugAndroidTest --console=plain
