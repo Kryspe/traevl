@@ -38,6 +38,9 @@ class AppTest {
         phone.setOrientationNatural()
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
         see(By.descStartsWith("Tabs"), 60000)
+        // the tests share one app, and it keeps its tabs
+        InstrumentationRegistry.getInstrumentation().runOnMainSync { val old = Web.tabs.toList(); Web.open(""); old.forEach(Web::close) }
+        see(By.desc("Tabs: 1"))
     }
 
     private fun shot(name: String) { phone.waitForIdle(); Thread.sleep(700); pictures?.let { phone.takeScreenshot(File(it, "$name.png")) } }
@@ -175,7 +178,7 @@ class AppTest {
         assertTrue("nothing was asked", "/never" in site.asked)
         text("Give me your password"); bar("127.0.0.1")
         go("127.0.0.1:${site.port}/evil"); page("Give me your password")
-        line("Pop up"); text("Written by the first page"); Thread.sleep(1500); bar("about:blank")
+        line("Pop up"); text("Written by the first page"); Thread.sleep(1500); bar("127.0.0.1")      // who wrote it, not where it says it goes
         see(By.descStartsWith("Tabs")).click(); line("Evil"); page("Give me your password")
         line("Again and again")
         repeat(2) { text("No way out"); see(By.text("127.0.0.1 says")); line("OK"); Thread.sleep(500) }

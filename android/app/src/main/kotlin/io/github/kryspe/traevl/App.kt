@@ -88,7 +88,9 @@ import org.mozilla.geckoview.GeckoView
         host.link?.let { LinkMenu(host, it) }
         host.notice?.let { n ->
             LaunchedEffect(n) { delay(if (n.action == null) 3500 else 8000); if (host.notice == n) host.notice = null }
-            Row(Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 14.dp, end = 14.dp, bottom = 72.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.pressed).semantics { liveRegion = LiveRegionMode.Polite }.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            // over a page at the bottom, over a panel at the top: there it would cover what people came for
+            val top = panel !in listOf("", "find") || Web.popup != null
+            Row(Modifier.align(if (top) Alignment.TopCenter else Alignment.BottomCenter).windowInsetsPadding(WindowInsets.safeDrawing).padding(horizontal = 14.dp, vertical = 72.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(c.pressed).semantics { liveRegion = LiveRegionMode.Polite }.padding(start = 18.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Words(n.text, Modifier.weight(1f).padding(vertical = 14.dp), 15, lines = 3)
                 if (n.action != null) Box(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).clickable(role = Role.Button) { host.notice = null; n.act() }.padding(14.dp), Alignment.Center) { Words(n.action, size = 15, color = c.accent, bold = true) }
             }
