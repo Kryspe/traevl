@@ -257,38 +257,102 @@ public:
 };
 inline void let_touchpads_glide() { QCoreApplication::instance()->installEventFilter(new Glide); }
 
-// Draws the windows about 60 times a second, to save battery. The engine makes the next picture of a page only after the window has shown the
+// Draws the windows less often than the screen could show, to save power. The engine makes the next picture of a page only after the window has shown the
 // last one, so this slows down pages as well, also those that are open already.
-class Slowly : public QObject {
+class Pace : public QObject {
     struct Window { qint64 drawn = -1000, due = 0; };
     QHash<QObject *, Window> windows;
     QElapsedTimer clock;
 
 public:
-    bool on = false;
-    Slowly() { clock.start(); }
+    qint64 gap = 0; // ms between two pictures
+    Pace() { clock.start(); }
     bool eventFilter(QObject *object, QEvent *event) override {
-        if (!on || event->type() != QEvent::UpdateRequest || !object->isWindowType())
+        if (event->type() != QEvent::UpdateRequest || !object->isWindowType())
             return false;
         Window &window = windows[object];
         const qint64 now = clock.elapsed();
-        if (now - window.drawn >= 13) { // a 60 Hz screen that is a little early shall not miss a picture
+        if (now - window.drawn >= gap - gap / 5) { // a screen of just that speed that is a little early shall not miss a picture
             window.drawn = now;
             return false;
         }
         if (window.due <= now) {
-            window.due = window.drawn + 16;
+            window.due = window.drawn + gap;
             QTimer::singleShot(window.due - now, Qt::PreciseTimer, object, [object] { static_cast<QWindow *>(object)->requestUpdate(); });
         }
         return true;
     }
 };
-inline void draw_slowly(bool on) {
-    static Slowly *filter = nullptr;
-    if (!filter && on)
-        QCoreApplication::instance()->installEventFilter(filter = new Slowly);
-    if (filter)
-        filter->on = on;
+inline void draw_at_most(int pictures) {
+    static Pace *filter = nullptr;
+    if (!filter)
+        QCoreApplication::instance()->installEventFilter(filter = new Pace);
+    filter->gap = pictures < 1000 ? 1000 / std::max(pictures, 1) : 0;
+}
+
+// Pages wait while nobody can see their window. Desktops then ask for no more pictures, or, like niri, for one a second, and each time Qt says
+// that the window can be seen. A page with heavy graphics would hold up the whole desktop with that one. The window itself goes on drawing,
+// because that is how it learns that it can really be seen again.
+class Unseen : public QObject {
+    struct Rest { int asked = 0; QList<QPointer<QQuickItem>> pages; }; // how many pictures the desktop asked for, and what doesn't draw
+    QHash<QObject *, Rest> resting; // windows
+
+    static void stop(QQuickItem *item, QList<QPointer<QQuickItem>> &pages) {
+        if (item->inherits("QtWebEngineCore::RenderWidgetHostViewQtDelegateItem") && item->flags().testFlag(QQuickItem::ItemHasContents)) {
+            item->setFlag(QQuickItem::ItemHasContents, false);
+            pages.append(item);
+        }
+        for (QQuickItem *child : item->childItems())
+            stop(child, pages);
+    }
+    void wake(QObject *window) {
+        // from the list, because a page may have left the window in the meantime and come back later
+        for (const auto &page : resting.take(window).pages) {
+            if (page) {
+                page->setFlag(QQuickItem::ItemHasContents, true);
+                page->update(); // the engine makes no new picture until its last one was taken
+            }
+        }
+    }
+
+public:
+    bool allowed = true; // not while an agent works, which has to see the page
+    void allow(bool rest) {
+        allowed = rest;
+        if (!rest)
+            for (QObject *window : resting.keys())
+                wake(window);
+    }
+    bool eventFilter(QObject *object, QEvent *event) override {
+        const auto type = event->type();
+        if (type != QEvent::Expose && type != QEvent::FocusIn && type != QEvent::MouseMove && type != QEvent::Wheel && type != QEvent::KeyPress)
+            return false;
+        auto *window = qobject_cast<QQuickWindow *>(object);
+        if (!window)
+            return false;
+        if (type != QEvent::Expose) {
+            wake(window);
+        } else if (!window->isExposed()) {
+            if (allowed && window->isVisible())
+                stop(window->contentItem(), resting[window].pages);
+            else
+                wake(window); // it is being closed, and its pages may be on the way to another window
+        } else if (resting.contains(window)) {
+            const int asked = ++resting[window].asked;
+            // Qt takes up to 200 ms to notice that nothing more was asked for
+            QTimer::singleShot(250, window, [this, window, asked] {
+                if (window->isExposed() && resting.value(window).asked == asked)
+                    wake(window);
+            });
+        }
+        return false;
+    }
+};
+inline void rest_unseen(bool rest) {
+    static Unseen *filter = nullptr;
+    if (!filter)
+        QCoreApplication::instance()->installEventFilter(filter = new Unseen);
+    filter->allow(rest);
 }
 
 // Lets the window come to the front: a Wayland desktop wants proof that the user has just clicked something.

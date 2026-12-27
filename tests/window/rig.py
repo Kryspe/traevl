@@ -5,7 +5,10 @@ from Xlib.ext import xtest
 BROWSER = os.environ.get("BROWSER") or str(pathlib.Path(__file__).resolve().parents[2] / "target/release/traevl")
 HOLD = pathlib.Path(os.environ.get("HOLD") or tempfile.gettempdir()) / "window-tests"
 # the desktops draw on the processor: leave most of it to the person at the computer
-if (os.cpu_count() or 1) > 8: os.sched_setaffinity(0, range(8))
+def speed(cpu):
+    try: return int(open(f"/sys/devices/system/cpu/cpu{cpu}/cpufreq/cpuinfo_max_freq").read())
+    except OSError: return 0
+if (os.cpu_count() or 1) > 8: os.sched_setaffinity(0, sorted(os.sched_getaffinity(0), key=speed)[:8])   # the slowest, because the user's desktop runs on the fast ones
 os.nice(19 - os.nice(0))
 # and one suite at a time, held until this program ends
 _turn = open(pathlib.Path(tempfile.gettempdir()) / "browser-window-tests.lock", "w"); fcntl.flock(_turn, fcntl.LOCK_EX)

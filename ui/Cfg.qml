@@ -31,18 +31,18 @@ Item {
         aiIgpu: false, aiEnter: true, aiWidth: 380, aiFont: 100,
         agent: true, agentPaused: false, agentEval: true, agentBlocked: "", agentAsk: "risky", agentModel: "claude-sonnet-5-6", agentEffort: "medium",
 
-        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, fullRate: true, saveBattery: true, cacheMb: 200, flags: "",
+        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, pace: "screen", batteryPace: "60", cacheMb: 200, flags: "",
         openAt: "", userAgent: "", devtools: "right", scripts: true, extensions: [], keys: {}
     })
     readonly property var first: load()    // what the browser started with
     property var v: first
-    readonly property bool drawFast: v.fullRate && !(v.saveBattery && onBattery)
+    readonly property int pace: Math.min(...[v.pace, onBattery ? v.batteryPace : "screen"].map(p => p === "screen" ? 1000 : Number(p)))    // pictures a second
     property bool onBattery: Store.onBattery()
-    onDrawFastChanged: Store.drawFast(drawFast)
-    Component.onCompleted: Store.drawFast(drawFast)
+    onPaceChanged: Store.setPace(pace)
+    Component.onCompleted: Store.setPace(pace)
     Timer {
         interval: 10000; repeat: true; triggeredOnStart: true
-        running: cfg.v.fullRate && cfg.v.saveBattery && Qt.application.state === Qt.ApplicationActive
+        running: cfg.v.batteryPace !== "screen" && Qt.application.state === Qt.ApplicationActive
         onTriggered: cfg.onBattery = Store.onBattery()
     }
     property bool needsRestart: false      // something was changed that the engine reads only when it starts

@@ -36,6 +36,7 @@ fn main() {
     QGuiApplication::set_desktop_file_name(&QString::from(NAME));
     store::full_rate();
     store::qobject::let_touchpads_glide();
+    store::qobject::rest_unseen(true);
 
     let mut engine = QQmlApplicationEngine::new();
     engine.pin_mut().on_object_creation_failed(|_, _| std::process::exit(1)).release();

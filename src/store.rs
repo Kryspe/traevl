@@ -38,7 +38,8 @@ pub mod qobject {
         fn use_token(token: &QString);
         fn fastest_screen() -> f64;
         fn let_touchpads_glide();
-        fn draw_slowly(on: bool);
+        fn draw_at_most(pictures: i32);
+        fn rest_unseen(rest: bool);
     }
 
     unsafe extern "RustQt" {
@@ -146,10 +147,14 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "pageFirst"]
         fn page_first(self: &Store, keys: &QString);
-        /// As many pictures a second as the screen can show, or about 60.
+        /// How many pictures a second the windows and pages may draw at most.
         #[qinvokable]
-        #[cxx_name = "drawFast"]
-        fn draw_fast(self: &Store, fast: bool);
+        #[cxx_name = "setPace"]
+        fn set_pace(self: &Store, pictures: i32);
+        /// Whether pages may stop drawing while nobody can see the window.
+        #[qinvokable]
+        #[cxx_name = "restUnseen"]
+        fn rest_unseen(self: &Store, rest: bool);
         #[qinvokable]
         #[cxx_name = "hasTouchpad"]
         fn has_touchpad(self: &Store) -> bool;
@@ -814,7 +819,9 @@ impl qobject::Store {
 
     fn page_first(&self, keys: &QString) { qobject::page_first(keys) }
 
-    fn draw_fast(&self, fast: bool) { qobject::draw_slowly(!fast) }
+    fn set_pace(&self, pictures: i32) { qobject::draw_at_most(pictures) }
+
+    fn rest_unseen(&self, rest: bool) { qobject::rest_unseen(rest) }
 
     fn has_touchpad(&self) -> bool { fs::read_to_string("/proc/bus/input/devices").is_ok_and(|list| list.to_lowercase().contains("touchpad")) }
 

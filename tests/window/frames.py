@@ -32,7 +32,9 @@ try:
     a.power("Discharging"); ok("on battery an open page slows down to about 60", *a.settles(55, 68))
     a.power("Charging"); ok("and is fast again when it is plugged in", *a.settles(225, 245))
 finally: a.stop()
-b = Screen(96, fullRate=False)
-try: ok("60 when the user wants that", *b.settles(55, 68))
+b = Screen(96, pace="120", batteryPace="screen")
+try:
+    ok("120 when the user wants that", *b.settles(110, 130))
+    b.power("Discharging"); time.sleep(11); ok("also on battery when the user wants no change there", *b.settles(110, 130))
 finally: b.stop()
 print(f"{sum(map(bool, results))}/{len(results)}", flush=True)

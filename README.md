@@ -180,7 +180,7 @@ This is the version for the computer.
 - **Everything is back after a restart**, with Back and Forward of every tab.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
-- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself. On a touchpad the page follows your fingers closely and glides on when you lift them.
+- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself, and you can choose 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Each site keeps its own size.**

@@ -11,6 +11,8 @@ Item {
     readonly property string explained: outside.explained
     readonly property bool acting: !paused && jobs.some(j => j.acting)
     readonly property int working: jobs.filter(j => j.phase === "working").length
+    readonly property bool looking: acting || !paused && working > 0    // an agent has to see its pages, also when the user can't
+    onLookingChanged: Store.restUnseen(!looking)
     readonly property var asking: jobs.filter(j => j.question)
     // records what pages log and answers their dialogs while an agent works
     readonly property string hook: outside.connected || jobs.some(j => j.here && j.open) ? outside.source("page-hook.js") : ""

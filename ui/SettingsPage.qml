@@ -172,8 +172,8 @@ Rectangle {
         { id: "advanced", name: "Advanced", glyph: "adjustments", rows: [
             { head: "Engine" },
             { key: "shareProcesses", name: "Tabs of one site share a process", about: "Uses less memory. If one crashes, the others of that site go too.", restart: true },
-            { key: "fullRate", name: "Draw as fast as the screen can", words: "fps hz refresh rate smooth 60 120 144 240 battery", about: "Turn it off for 60 pictures a second." },
-            { key: "saveBattery", name: "Slow down to 60 on battery", words: "power laptop energy fps", when: () => Cfg.v.fullRate },
+            { key: "pace", type: "pick", name: "Pictures a second", words: "fps hz refresh rate smooth fast 144 240 battery power", about: "Fewer keep the computer cooler while things move.", options: [{ value: "screen", name: "As many as the screen shows" }, { value: "120", name: "120" }, { value: "60", name: "60" }] },
+            { key: "batteryPace", type: "pick", name: "On battery", words: "fps hz power laptop energy pictures a second", options: [{ value: "screen", name: "No change" }, { value: "120", name: "At most 120" }, { value: "60", name: "At most 60" }] },
             { key: "gpu", name: "Use the graphics card", about: "Turn it off if pages flicker or stay blank.", restart: true },
             { key: "cacheMb", type: "slider", name: "Size of the cache", words: "saved parts of sites disk space", from: 50, to: 1000, step: 50, unit: " MB", restart: true },
             { head: "For developers" },
