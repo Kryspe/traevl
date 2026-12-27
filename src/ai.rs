@@ -594,7 +594,9 @@ fn ollama_models(service: &Service, stop: &Stop, server: &mut Option<Child>) -> 
             *server = Some(start.map_err(|e| format!("setpriv: {e}"))?);
         }
         tries += 1;
-        if tries > 60 || server.as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(Some(_)))) {
+        let ended = server.as_mut().is_some_and(|s| matches!(s.try_wait(), Ok(Some(_))));
+        if ended { *server = None } // its number can belong to another program soon
+        if tries > 60 || ended {
             return Err("Ollama didn't start. Try `ollama serve` in a terminal to see why.".into());
         }
         thread::sleep(Duration::from_millis(250));

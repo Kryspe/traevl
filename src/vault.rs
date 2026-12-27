@@ -37,7 +37,7 @@ pub mod qobject {
         /// The answer to `secret`, empty when there is none.
         #[qsignal]
         fn given(self: Pin<&mut Vault>, ticket: i32, secret: QString);
-        /// The password from `offer` is new or different. Without a host there is nothing to save.
+        /// The answer to `offer`, with its number. If the password is new or different, it `waits` now.
         #[qsignal]
         fn offered(self: Pin<&mut Vault>, host: QString, user: QString, update: bool, ticket: i32, made: bool);
         #[qsignal]
@@ -70,7 +70,7 @@ pub mod qobject {
         /// Asks for the password or, with `code`, the one-time code of a login. `given` brings it with this number.
         #[qinvokable]
         fn secret(self: &Vault, id: &QString, code: bool) -> i32;
-        /// `offered` answers with the same number, or with 0 when there is nothing to save.
+        /// `offered` answers with the same number, unless nothing has changed. 0: it isn't even looked at.
         #[qinvokable]
         fn offer(self: &Vault, address: &QString, user: &QString, password: &QString, made: bool) -> i32;
         /// Saves what was offered last.
@@ -530,17 +530,16 @@ impl qobject::Vault {
             let before = pending.len();
             // what was typed last counts. But somebody who signs in with another account must not lose the password made for a new one
             // nor the first of two for the same one: perhaps the site has taken it. It goes when the other is saved
-            let mine = |p: &Pending| p.host == host && p.password.0 == password.0;
+            let other = |p: &Pending| !user.is_empty() && !p.user.is_empty() && p.user != user; // two accounts can have the same password
+            let mine = |p: &Pending| p.host == host && p.password.0 == password.0 && !other(p);
             let made = made || !drafts.is_empty() || pending.iter().any(|p| mine(p) && p.made);
             for name in pending.iter().filter(|p| mine(p)).flat_map(|p| &p.drafts) {
                 if !drafts.contains(name) { drafts.push(name.clone()) }
             }
-            pending.retain(|p| p.host != host || p.made && !mine(p));
-            if !news && pending.len() == before && drafts.is_empty() {
+            pending.retain(|p| p.host != host || !mine(p) && (p.made || other(p)));
+            if !news && !made && pending.len() == before && drafts.is_empty() {
                 return; // a question about another site stays
             }
-            // without a ticket the question about this host is only taken back
-            let ticket = if news { number } else { 0 };
             let (text, name) = (QString::from(&host), QString::from(&user));
             drop(pending); // the keyring may ask to be unlocked, and the window needs the list
             if !news {
@@ -552,9 +551,9 @@ impl qobject::Vault {
                 if store(&host, &draft, &password) { drafts.push(draft) } // otherwise only the question still knows it
             }
             if news {
-                PENDING.lock().unwrap().push(Pending { ticket, host, user, password, made, drafts });
+                PENDING.lock().unwrap().push(Pending { ticket: number, host, user, password, made, drafts });
             }
-            let _ = qt.queue(move |vault| vault.offered(text, name, update, ticket, made));
+            let _ = qt.queue(move |vault| vault.offered(text, name, update, number, made));
         });
         number
     }

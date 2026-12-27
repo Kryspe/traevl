@@ -253,7 +253,7 @@ WebEngineView {
     onCertificateError: error => {
         const host = win.hostOf(error.url.toString()), at = siteOf(error.url.toString())
         // the engine remembers it for this certificate only, another bad one asks again
-        if (error.isMainFrame && error.overridable && trusting === at) { trusting = ""; win.risky = [...win.risky, host]; error.acceptCertificate(); return }
+        if (error.isMainFrame && error.overridable && trusting === at) { trusting = ""; win.main.risky = [...win.risky, host]; error.acceptCertificate(); return }
         error.rejectCertificate()
         if (error.isMainFrame) badCert = { host, at, why: error.description, can: error.overridable }
     }
@@ -291,7 +291,8 @@ WebEngineView {
             own.fresh = [...own.fresh, { tab, from: page, theirs }]
             if (theirs) { tab.audioMuted = false; win.select(tab.index) }
         } else if (request.userInitiated || Cfg.v.popups) {
-            const tab = win.open("", request.destination === WebEngineNewWindowRequest.InNewBackgroundTab, true)
+            const beside = request.destination === WebEngineNewWindowRequest.InNewWindow ? win.another() : null     // Shift and a click
+            const tab = beside ? beside.view : win.open("", request.destination === WebEngineNewWindowRequest.InNewBackgroundTab, true)
             request.openIn(tab)
             // reading this starts the tab on its own. The engine would tie it to this one, and then neither ever rests
             void tab.devToolsId

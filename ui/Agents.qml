@@ -22,7 +22,9 @@ Item {
 
     // --- jobs ---
     function find(key) { return jobs.find(j => j.key === key) ?? null }
-    function add(values) { const j = jobPart.createObject(hub, values); jobs = [j, ...jobs]; return j }
+    function add(values) {
+        if (!win.visible) win.visible = true      // its window was closed before others: nobody could see or stop it there
+        const j = jobPart.createObject(hub, values); jobs = [j, ...jobs]; return j }
     function jobOf(from) {
         const key = String(from?.id ?? "mcp"), who = ({ "claude-code": "Claude Code", "claude-ai": "Claude" })[from?.name] ?? (from?.name || "Agent")
         const j = find(key) ?? add({ key, who, name: from?.place ? `${who} in ${from.place}` : who })
@@ -45,8 +47,8 @@ Item {
         keep()
     }
     function finished(j) {
-        win.news(`${j.phase === "done" ? "Done" : "Not finished"}: ${j.name}`, "Show", () => win.showAsk("agents"))
-        if (!win.active) win.tell(j.phase === "done" ? "Done" : "The job didn't finish", j.name, () => win.showAsk("agents"))
+        win.last.news(`${j.phase === "done" ? "Done" : "Not finished"}: ${j.name}`, "Show", () => win.showAsk("agents"))
+        if (!win.anyActive()) win.tell(j.phase === "done" ? "Done" : "The job didn't finish", j.name, () => win.showAsk("agents"))
     }
     /// The sessions that are still there. One that is missing gets a moment, because another may be taking over the connection.
     property var present: []

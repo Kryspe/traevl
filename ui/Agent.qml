@@ -33,7 +33,7 @@ Item {
     function source(name) { return link.source(name) }
     function server() { return link.server() }
     // it gives up where there is no browser-mcp, and looks again when the user comes back to the window
-    Connections { target: agent.win; function onActiveChanged() { if (!agent.job && agent.win.active && agent.status === "missing") { agent.status = "waiting"; link.start(0) } } }
+    Connections { target: agent.win; function onActiveChanged() { if (!agent.job && agent.win.anyActive() && agent.status === "missing") { agent.status = "waiting"; link.start(0) } } }
 
     // --- requests ---
     readonly property var inTab: ["snapshot", "click", "type", "press", "scroll", "hover", "drag", "wait", "screenshot", "eval", "go", "console", "network", "page_text", "select_option", "set_checked", "fill_form", "upload", "trusted"]
@@ -384,7 +384,7 @@ Item {
         // whoever is in the window goes there on their own: what they are typing must not end up on that page
         activate: p => {
             const page = tab(p.tabId)
-            if (!win.active) { win.select(at(p.tabId)); return brief(page) }
+            if (!win.anyActive()) { win.select(at(p.tabId)); return brief(page) }
             win.pointTo(page)
             return Object.assign(brief(page), { note: "the user is busy in the browser and was asked to look" })
         },
@@ -488,7 +488,7 @@ Item {
                 state: d.state === WebEngineDownloadRequest.DownloadCompleted ? "complete" : d.state === WebEngineDownloadRequest.DownloadInProgress ? "in_progress" : "interrupted", bytes: d.receivedBytes, total: d.totalBytes }))
         },
         windows: p => {
-            if (p.action === "focus") { win.raise(); win.requestActivate(); return { focused: 1 } }
+            if (p.action === "focus") { const free = !win.anyActive(); if (free) win.come(); return { focused: free || win.active ? 1 : 0 } }     // not away from the window the user works in
             if (p.action && p.action !== "list") throw new Error(p.action + " is not supported: this browser has one window. Use open and close for tabs")
             return [{ id: 1, focused: win.active, state: win.full || win.wide ? "fullscreen" : "normal", tabs: win.tabs.count, incognito: false }]
         },

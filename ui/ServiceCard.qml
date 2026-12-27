@@ -53,6 +53,10 @@ Rectangle {
         open = false
         win.say(s.name + " disconnected" + (keyPlace ? ", its key was deleted" : ""))
     }
+    // the other window can change the address, too. A key is for one server: neither a saved one nor what is typed goes to another
+    readonly property string place: s.url ?? ""
+    onPlaceChanged: { names = []; trying = problem = ""; busy = false }
+    onKeyIdChanged: { key.clear(); keyPlace = ""; changing = false; if (open) win.ai.findKey(keyId) }
     onOpenChanged: if (open) { if (s.key) win.ai.findKey(keyId); if (on || (!s.key && !missing)) connect() } else { busy = changing = false; trying = ""; key.clear() }
 
     Connections {
@@ -117,15 +121,7 @@ Rectangle {
                     onEditingFinished: if (text.trim() !== card.s.url) {
                         const before = card.keyId
                         Cfg.setService(card.service, { url: text.trim() })
-                        card.names = []
-                        card.trying = card.problem = ""
-                        card.busy = false
-                        if (card.keyId !== before) {   // a key is for one server: neither a saved one nor what is typed goes to another
-                            key.clear()
-                            card.keyPlace = ""
-                            Cfg.setService(card.service, { on: false })
-                            card.win.ai.findKey(card.keyId)
-                        }
+                        if (card.keyId !== before) Cfg.setService(card.service, { on: false })
                     }
                 }
                 Txt { visible: /^http:/.test(url.text) && !Cfg.isLocal({ url: url.text }); Layout.fillWidth: true; wrapMode: Text.Wrap; size: 13; color: Cfg.bad; text: "This address starts with http://, so others on the network could read what you send." }

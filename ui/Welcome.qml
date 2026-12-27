@@ -13,9 +13,9 @@ Rectangle {
     /// `part` of the settings comes next. When it starts again first, see onPlaceChanged, it is remembered.
     function done(part) {
         Cfg.set("welcomed", true)
-        if (win.needsRestart && part) Cfg.set("openAt", part)
+        if (Cfg.needsRestart && part) Cfg.set("openAt", part)
         win.place = ""
-        if (!win.needsRestart) part ? win.settings(part) : win.focusAddress()
+        if (!Cfg.needsRestart) part ? win.settings(part) : win.focusAddress()
     }
 
     component Choice: AbstractButton {
@@ -105,5 +105,5 @@ Rectangle {
             Btn { visible: !bringing.found.length; glyph: "bookmarks"; text: "Bookmarks from a file"; onClicked: page.win.importMarks() }
         }
     }
-    function setRemember(on) { if (Cfg.v.remember !== on) { Cfg.set("remember", on); win.needsRestart = !win.needsRestart } }
+    function setRemember(on) { if (Cfg.v.remember !== on) { Cfg.set("remember", on); Cfg.needsRestart = !Cfg.needsRestart } }
 }

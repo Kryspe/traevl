@@ -47,7 +47,7 @@ try:
     addr(r, base + "/both", 1.4); r.shot("6-first"); r.type("one"); r.key("enter", 1.4); r.shot("6-second"); r.type("two"); r.key("enter", 1.2); r.shot("6-both"); got = {p.name: p.read_text() for p in r.dir.rglob("*.zip") if p.name[:3] in ("one", "two")}
     ok("two files of the same name keep apart", sorted(got.values()) == ["1", "2"] and not any(p.name.startswith(".") for p in down.iterdir()), (got, list(down.iterdir())))
     # it doesn't end unnoticed
-    r.key("ctrl+comma"); r.type("ask where"); time.sleep(0.4); r.click(1238, 192, pause=0.4); r.key("esc"); addr(r, base + "/links", 0.8); r.click(300, 85, button=3, pause=0.4); [r.key("down") for _ in range(5)]; r.shot("6-menu"); r.key("enter", 1.5); r.shot("6-link"); r.type("link.txt"); r.key("enter", 1.2); r.shot("6-saved")
+    r.key("ctrl+comma"); r.type("ask where"); time.sleep(0.4); r.click(1238, 192, pause=0.4); r.key("esc"); addr(r, base + "/links", 0.8); r.click(300, 85, button=3, pause=0.4); [r.key("down") for _ in range(6)]; r.shot("6-menu"); r.key("enter", 1.5); r.shot("6-link"); r.type("link.txt"); r.key("enter", 1.2); r.shot("6-saved")
     ok("Save link as asks where, whatever the settings say", [p.read_text() for p in r.dir.rglob("link.txt*")] == ["<title>A</title>a"], [str(p) for p in r.dir.rglob("link*")]); addr(r, base + "/box-slow", 1); r.key("ctrl+q", 1.2); r.shot("7-asks"); ok("a running download is mentioned before the end", r.browser.poll() is None); slow.set()
     done(r)
 finally: slow.set(); r.stop()

@@ -13,7 +13,7 @@ It is a young project made by one person. Read "What it can't do" before you mak
 - **Settings for nearly everything,** with search. The common ones come first, the rest waits under *More settings*, and explanations behind an ⓘ. The accent colour comes from a colour wheel.
 - **Reading and writing.** A click on the book in the address field (`Ctrl+Alt+R`) leaves only the article. Spelling is checked in the languages of your computer, with the dictionaries of LibreOffice, and nothing you write leaves it.
 - **Two pages side by side.** `Ctrl+Alt+S`, or right-click a tab or a link. Each site also keeps its own size, with `Ctrl` and the wheel or `Ctrl++`.
-- **Keys and mouse as you know them.** The usual ones of Chrome and Firefox work: `Ctrl+L`, `F6` or `Alt+D` for the address, `Ctrl+Tab` or `Ctrl+PgDn` for the next tab, `Ctrl+Shift+T` for the closed one, `F3` for the next find, `Ctrl+S`, `Ctrl+U`, `Ctrl+F5`. `?` in front of the words always searches. A page gets most shortcuts first, so Ctrl+B is bold in an editor and the sidebar elsewhere. All of them can be changed. The side buttons of a mouse go back and forward, a right click on the arrows shows the list, and a hidden sidebar comes out at the edge of the window.
+- **Keys and mouse as you know them.** The usual ones of Chrome and Firefox work: `Ctrl+L`, `F6` or `Alt+D` for the address, `Ctrl+Tab` or `Ctrl+PgDn` for the next tab, `Ctrl+Shift+T` for the closed one, `Ctrl+N` for a window, `F3` for the next find, `Ctrl+S`, `Ctrl+U`, `Ctrl+F5`. `?` in front of the words always searches. A page gets most shortcuts first, so Ctrl+B is bold in an editor and the sidebar elsewhere. All of them can be changed. The side buttons of a mouse go back and forward, a right click on the arrows shows the list, and a hidden sidebar comes out at the edge of the window.
 - **Your own scripts and styles.** Put a `.js` or `.css` file in a folder and it runs on the pages you choose.
 
 ## Install
@@ -102,7 +102,7 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Sync between devices, use passkeys from a password manager, or save new logins into Dashlane.
 - Fill in logins inside frames, such as a sign-in window of another site within a page.
 - Print directly. It saves the page as a PDF, which you print from a PDF viewer.
-- Open a second normal window. There are tabs and private windows.
+- Move a tab to another window without loading it again. Agents and their tabs stay in the first window.
 - Notice that its window is out of sight, on another workspace for example: the open page goes on as if you were looking.
 - Hide everything from other accounts on the same computer. While a notification is shown or a password is saved, its text, or the site and the user name (never the password), stand in the list of processes.
 - Speak other languages than English in its menus.
@@ -117,7 +117,7 @@ Security updates of the engine come with your distribution's Qt WebEngine packag
 
     cargo test
     cargo build --release
-    tests/window/run.sh     # clicks through the real window on a hidden desktop, 29 suites, about 25 minutes
+    tests/window/run.sh     # clicks through the real window on a hidden desktop, 30 suites, about 25 minutes
 
 `src/ai.rs` talks to the AI services, `src/blocker.rs` blocks requests, `src/store.rs` keeps files, `src/vault.rs` and `src/logins.js` handle passwords, `Main.qml` is the window and `ui/` its parts. A new setting is one line in `ui/Cfg.qml` and one in `ui/SettingsPage.qml`.
 

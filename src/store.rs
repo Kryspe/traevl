@@ -7,7 +7,7 @@ use cxx_qt_lib::{QString, QUrl};
 use data_encoding::HEXLOWER;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
-use std::collections::BTreeSet;
+use std::collections::BTreeMap;
 use std::io::{Read, Write};
 use std::net::Shutdown;
 use std::os::unix::fs::OpenOptionsExt;
@@ -18,7 +18,7 @@ use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Mutex, OnceLock};
-use std::time::Duration;
+use std::time::{Duration, UNIX_EPOCH};
 use std::{env, fs, io, thread};
 
 static LISTENER: Mutex<Option<UnixListener>> = Mutex::new(None);
@@ -232,7 +232,15 @@ fn on_disk(job: impl FnOnce() + Send + 'static) {
     let _ = disk.send(Box::new(job));
 }
 
-static UNSAVED: Mutex<BTreeSet<String>> = Mutex::new(BTreeSet::new()); // files whose last version couldn't be written
+static UNSAVED: Mutex<BTreeMap<String, String>> = Mutex::new(BTreeMap::new()); // files whose last version couldn't be written, and what it is
+
+fn save(name: String, text: String) -> bool {
+    let file = path(&name);
+    let done = write_private(&file, &text).inspect_err(|e| eprintln!("{}: {e}", file.display())).is_ok();
+    let mut unsaved = UNSAVED.lock().unwrap();
+    if done { unsaved.remove(&name); } else { unsaved.insert(name, text); }
+    done
+}
 
 /// Waits until all of them are written.
 pub fn settled() {
@@ -296,6 +304,10 @@ fn settings() -> Value {
 /// Deletes what sites left behind, when the user wants that at each start or asked for it once.
 pub fn forget() {
     let (once, always) = (data_dir().join("forget-sites"), settings()["remember"] == false);
+    const GONE: &str = "signed-out-"; // a profile that is only waiting to be deleted, and perhaps an earlier start couldn't
+    for entry in fs::read_dir(data_dir()).into_iter().flatten().flatten().filter(|e| e.file_name().to_string_lossy().starts_with(GONE)) {
+        let _ = fs::remove_dir_all(entry.path());
+    }
     if !always && !once.exists() {
         return;
     }
@@ -309,8 +321,12 @@ pub fn forget() {
     let failed = |path: &PathBuf| clean(path).is_err_and(|e| e.kind() != io::ErrorKind::NotFound && { eprintln!("{}: {e}", path.display()); true });
     failed(&cache_dir().join("web")); // only copies, and nobody is signed out twice because of them
     gone.iter().for_each(|path| { failed(path); });
-    // tried again at the next start, but only as long as it is still there: what comes after it is new
-    if !failed(&data_dir().join("web")) {
+    // moved away first: when something in it can't be deleted, what comes after it must not go with it at the next start
+    let web = data_dir().join("web");
+    let old = data_dir().join(format!("{GONE}{}", UNIX_EPOCH.elapsed().map_or(0, |t| t.as_millis())));
+    let moved = fs::rename(&web, &old).is_ok();
+    if moved { failed(&old); }
+    if moved || !failed(&web) {
         let _ = fs::remove_file(once);
     }
 }
@@ -340,6 +356,12 @@ pub fn prepare() {
         flags.push_str(&flag);
     }
     env::set_var(FLAGS, flags.trim());
+    // GTK's own file dialog runs inside this program, and when it fails (an assertion in gtkpathbar.c) everything is gone.
+    // The one of the desktop has a process of its own
+    let portal = Path::new("/usr/share/dbus-1/services/org.freedesktop.portal.Desktop.service").exists();
+    if portal && env::var("QT_QPA_PLATFORMTHEME").map_or(true, |theme| theme.is_empty() || theme == "gtk3") {
+        env::set_var("QT_QPA_PLATFORMTHEME", "xdgdesktopportal");
+    }
     if env::var_os("QTWEBENGINE_DICTIONARIES_PATH").is_none() {
         // it has to be there when the engine starts, or nothing is checked until the next time
         let _ = fs::create_dir_all(spelling::folder());
@@ -524,19 +546,18 @@ impl qobject::Store {
         if private() {
             return true;
         }
-        let (file, text) = (path(&name.to_string()), text.to_string());
-        let write = move || write_private(&file, &text).inspect_err(|e| eprintln!("{}: {e}", file.display())).is_ok();
-        if name.to_string() == "settings.json" {
-            return write();
+        let (name, text) = (name.to_string(), text.to_string());
+        if name == "settings.json" {
+            return save(name, text);
         }
-        let name = name.to_string();
-        on_disk(move || { if write() { UNSAVED.lock().unwrap().remove(&name); } else { UNSAVED.lock().unwrap().insert(name); } });
+        on_disk(move || { save(name, text); });
         UNSAVED.lock().unwrap().is_empty() // how it went the last time, because nobody waits for the disk
     }
 
     fn saved(&self) -> bool {
         settled();
-        UNSAVED.lock().unwrap().is_empty()
+        let again = UNSAVED.lock().unwrap().clone(); // perhaps there is room by now
+        again.into_iter().fold(true, |fine, (name, text)| save(name, text) && fine)
     }
 
     fn damaged(&self) -> QString {

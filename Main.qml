@@ -20,6 +20,28 @@ ApplicationWindow {
     title: (view && !view.home && view.title ? view.title : "New tab") + (Cfg.priv ? " (private)" : "")
 
     readonly property var browserWindow: win   // for parts that have a `win` of their own
+    // The first window has the engine, the filters, the downloads and the agents. Those opened after it have only their own tabs
+    // and borrow the rest. When the first one is closed before the others it only hides.
+    property var root: null
+    readonly property var main: root ?? win
+    property var others: []            // only the first one knows them, and which one was used last
+    property var last: win
+    // whoever comes back to a window clicks where they are used to: a question that waited there must be read first
+    onActiveChanged: if (active) { main.last = win; askBar.since = warning.since = toast.since = Date.now() }
+    function anyActive() { return windows().some(w => w.active) }
+    readonly property bool mine: active || !main.others.length     // the keys go to one window only
+    function windows() { return [main, ...main.others] }
+    function allPages() { const all = []; for (const w of windows()) for (let i = 0; i < w.tabs.count; i++) all.push(w.pageAt(i)); return all }
+    function come() { main.last = win; visible = true; raise(); requestActivate() }
+    /// One more window with these tabs, or a new one.
+    function another(list) {
+        if (root) return root.another(list)
+        const part = Qt.createComponent(Qt.resolvedUrl("Main.qml")), w = part.createObject(null, { root: win })
+        if (!w) { console.error(part.errorString()); return null }
+        others = [...others, w]
+        if (list?.length) w.fill(list); else w.newTab()
+        return w
+    }
     property int current: 0
     property WebTab view: null
     readonly property bool full: view?.isFullScreen ?? false   // a page (a video) asked for the whole screen
@@ -52,7 +74,7 @@ ApplicationWindow {
     onPlaceChanged: {
         if (place) clearView()
         // however the welcome page is left, what was chosen there holds from the first page on
-        if (placeBefore === "welcome" && needsRestart) { Cfg.set("welcomed", true); Qt.callLater(restart) }
+        if (placeBefore === "welcome" && Cfg.needsRestart) { Cfg.set("welcomed", true); Qt.callLater(restart) }
         placeBefore = place
     }
     property string settingsPage: ""
@@ -63,22 +85,21 @@ ApplicationWindow {
     property var reading: null         // {page}: a question waits for its text
     readonly property bool thinking: aiObject.busy || !!reading
     property string linkUnder: ""      // where the link under the mouse leads
-    property var risky: []             // hosts opened in spite of a bad certificate
+    property var risky: root ? root.risky : []             // hosts opened in spite of a bad certificate
     readonly property bool distrusted: !!view?.badCert && !view.badCert.listed && !view.badCert.plain || risky.includes(host())
     property bool inspecting: false
     property bool capturing: false     // the settings are waiting for a new shortcut
-    property bool needsRestart: false
-    property var webProfile: null
-    property var closed: []
+    property var webProfile: root ? root.webProfile : null
+    property var closed: root ? root.closed : []
     property var lastTabs: []
-    property var downloads: []
+    property var downloads: root ? root.downloads : []
     property var asks: []              // permissions that sites want
     readonly property int running: downloads.filter(d => d.state === WebEngineDownloadRequest.DownloadInProgress).length
     readonly property alias tabs: tabList
     readonly property alias ai: aiObject
     readonly property alias chat: chatList
-    readonly property alias blocker: blockerObject
-    readonly property var agent: agentLoader.item   // only while an AI agent may use the browser
+    readonly property var blocker: root ? root.blocker : blockerObject
+    readonly property var agent: root ? null : agentLoader.item   // only while an AI agent may use the browser
     property int agentIds: 0           // the last number it gave to a tab
     readonly property string agentHook: agent?.hook ?? ""
     onAgentHookChanged: loadScripts()
@@ -86,6 +107,7 @@ ApplicationWindow {
 
     readonly property var actions: [
         { id: "newTab", name: "New tab", keys: "Ctrl+T", run: newTab },
+        { id: "window", name: "New window", keys: "Ctrl+N", run: () => another() },
         { id: "closeTab", name: "Close tab", keys: "Ctrl+W", run: () => uncover() || askClose(current) },
         { id: "reopen", name: "Reopen closed tab", keys: "Ctrl+Shift+T", run: reopen },
         { id: "nextTab", name: "Next tab", keys: "Ctrl+Tab", more: ["Ctrl+PgDown"], run: () => cycle(1) },
@@ -119,7 +141,8 @@ ApplicationWindow {
         { id: "source", name: "Show the source of the page", keys: "Ctrl+U", run: () => { if (/^(https?|file):/.test(view.url)) open("view-source:" + view.url) } },
         { id: "fullscreen", name: "Full screen", keys: "F11", run: fullScreen },
         { id: "devtools", name: "Developer tools", keys: "F12", more: ["Ctrl+Shift+I"], run: () => inspecting = !inspecting },
-        { id: "quit", name: Cfg.priv ? "Close private window" : "Quit", keys: "Ctrl+Q", more: ["Ctrl+Shift+W"], run: () => win.close() }
+        { id: "closeWindow", name: "Close window", keys: "Ctrl+Shift+W", run: () => win.close() },
+        { id: "quit", name: Cfg.priv ? "Close private window" : "Quit", keys: "Ctrl+Q", run: () => main.quit("") }
     ]
     /// Settings or a list lie over the page: keys that would change the page only put them away.
     function uncover() { const was = place !== ""; place = ""; return was }
@@ -200,9 +223,9 @@ ApplicationWindow {
         for (let i = 0; i < tabs.count; i++) if (those ? those.includes(pageAt(i)) : pageAt(i) !== page && !tabs.get(i).pinned && tabs.get(i).job === page.job) list.push(pageAt(i))
         select(page.index)
         if (!askAll(() => { if (placeOf(page) >= 0) closeOthers(page, list) }, list)) {
-            const before = new Set(closed)
+            const before = new Set(closed.map(c => c.id))
             list.forEach(p => closeTab(placeOf(p)))
-            const gone = closed.filter(c => !before.has(c))
+            const gone = closed.filter(c => !before.has(c.id))
             if (gone.length && !Cfg.priv) say(gone.length === 1 ? "1 tab closed" : `${gone.length} tabs closed`, "Undo", () => { gone.reverse().forEach(c => reopen(true, c)); if (placeOf(page) >= 0) select(page.index) })
         }
     }
@@ -279,6 +302,7 @@ ApplicationWindow {
         quitting = false
         lose = ""
         select(list[0].page.index)
+        if (!active) come()
         say(list.length === 1 ? list[0].why : `${list.length} pages may lose what you wrote: ${list.map(a => tabs.get(a.page.index).title.slice(0, 24)).join(", ")}`,
             list.length === 1 ? "Close anyway" : `Close all ${list.length}`, () => go(list))   // the others are asked again: meanwhile somebody may have written in them
     }
@@ -291,8 +315,9 @@ ApplicationWindow {
         p.answered("", true)
         for (const j of agent?.jobs ?? []) if (j.fresh.length) j.fresh = j.fresh.filter(o => o.tab !== p && o.from !== p)
         if (reading?.page === p) reading = null
-        if (Cfg.priv && tabs.count === 1) { sure = true; win.close(); return }
-        if (!p.home && (!job || p.lent || p.seen)) closed = [...closed, { url: p.address, title: p.title, trail: p.trail(), at: i, quiet: !Lib.keeps }].slice(-1000)   // quiet: never written down
+        // the tab is remembered when the window really goes
+        if (tabs.count === 1 && !leavingAll && (Cfg.priv || goesOn())) { sure = true; win.close(); return }
+        if (!p.home && (!job || p.lent || p.seen)) main.closed = [...closed, shut(p, i)].slice(-1000)
         if (tabs.count === 1) { tabs.remove(0); open(""); focusAddress(); return }
         if (i !== current) {    // the user goes on where they are
             tabs.remove(i)
@@ -315,10 +340,12 @@ ApplicationWindow {
         }
         place = wasPlace
     }
+    /// What is remembered of a tab that goes. quiet: never written down.
+    function shut(p, at) { return { id: `${Date.now()} ${Math.random()}`, url: p.address, title: p.title, trail: p.trail(), at, quiet: !Lib.keeps } }
     function reopen(quietly, which) {
-        const last = which ?? closed[closed.length - 1]
+        const last = which ? closed.find(c => c.id === which.id) : closed[closed.length - 1]     // perhaps another window has opened it, or something was deleted from it
         if (!last) return
-        closed = closed.filter(c => c !== last)
+        main.closed = closed.filter(c => c !== last)
         let page
         if (which) {        // one of many: those used last load behind the open one, as after a start
             const at = groupEnd("")
@@ -351,24 +378,22 @@ ApplicationWindow {
     }
     /// The tabs used last stay loaded, as many as the settings say.
     function lastUsed() {
-        const order = []
-        for (let i = 0; i < tabs.count; i++) if (!pageAt(i).home && !tabs.get(i).job) order.push(pageAt(i))
-        return order.sort((a, b) => b.used - a.used).slice(0, Cfg.v.keepTabs)
+        return allPages().filter(p => !p.home && !p.job).sort((a, b) => b.used - a.used).slice(0, Cfg.v.keepTabs)
     }
     function staysAwake(address) { const host = hostOf(address).replace(/^www\./, ""); return !!host && awakeSites.some(s => host === s || host.endsWith("." + s)) }
     readonly property var awakeSites: Cfg.v.awake.split(/[\s,]+/).map(s => (/:\/\//.test(s) ? hostOf(s) : s.replace(/[/:].*$/, "")).toLowerCase().replace(/^www\./, "")).filter(s => s)
-    function awakeTabs() { const list = []; for (let i = 0; i < tabs.count; i++) if (pageAt(i).awake) list.push(pageAt(i)); return list }
+    function awakeTabs() { return allPages().filter(p => p.awake) }
     function keepAwake(page) {
         const host = hostOf(page.address).replace(/^www\./, "")
         if (!page.awake) { Cfg.set("awake", [...awakeSites, host].join(" ")); say(host + " never sleeps now", "Undo", () => Cfg.set("awake", awakeSites.filter(s => s !== host).join(" "))) }
         else Cfg.set("awake", awakeSites.filter(s => host !== s && !host.endsWith("." + s)).join(" "))
     }
-    function rankTabs() { const kept = lastUsed(); for (let i = 0; i < tabs.count; i++) pageAt(i).recent = kept.includes(pageAt(i)) || !!agent?.find(tabs.get(i).job)?.open }
+    function rankTabs() { const kept = lastUsed(); for (const p of allPages()) p.recent = kept.includes(p) || !!main.agent?.find(p.job)?.open }
     // after a start they load behind the open one, one at a time so that it stays quick
     Timer { id: warm; interval: 500; repeat: true
         property int waited: 0
         onTriggered: {
-            for (let i = 0; i < tabList.count; i++) if (win.pageAt(i).loading && ++waited < 20) return
+            if (win.allPages().some(p => p.loading) && ++waited < 20) return
             waited = 0
             const next = [...win.lastUsed(), ...win.awakeTabs()].find(p => !p.url.toString())
             if (next) next.wake(); else stop()
@@ -378,37 +403,45 @@ ApplicationWindow {
         for (let i = 0; i < tabs.count; i++) { if (tabs.get(i).asleep) asleep++; else if (pageAt(i).lifecycleState === WebEngineView.LifecycleState.Frozen) paused++ }
         return `${tabs.count} ${tabs.count === 1 ? "tab" : "tabs"}: ${tabs.count - paused - asleep} running, ${paused} paused, ${asleep} not loaded`
     }
+    property var forgotten: []         // addresses that were deleted from the history, "" for all of it: Undo of an earlier step must not bring them back
     /// Pages that are deleted from the history aren't kept in Back either. Without an address all of them.
     function forgetPast(address) {
-        for (let i = 0; i < tabs.count; i++) pageAt(i).forget(address ?? "")
+        forgotten = [...forgotten, address ?? ""]
+        for (const p of allPages()) p.forget(address ?? "")
         lastTabs = lastTabs.map(t => {
             const all = t.trail?.pages, at = t.trail?.at, keeps = (p, i) => i === at || p !== address
             return Object.assign({}, t, { trail: address && Array.isArray(all) ? { pages: all.filter(keeps), at: all.slice(0, at).filter(keeps).length } : null })
         })
         const keeps = p => p !== address
-        closed = address ? closed.filter(c => c.url !== address).map(c => Object.assign({}, c, { trail: { pages: c.trail.pages.filter(keeps), at: c.trail.pages.slice(0, c.trail.at).filter(keeps).length } })) : []
+        main.closed = address ? closed.filter(c => c.url !== address).map(c => Object.assign({}, c, { trail: { pages: c.trail.pages.filter(keeps), at: c.trail.pages.slice(0, c.trail.at).filter(keeps).length } })) : []
         if (!address) { if (agent) agent.forget(); else if (!Cfg.priv) Store.write("jobs.json", "[]"); forgetDownloads() }
         keepSession()
     }
     /// The whole history with everything that hangs on it, until the user wants it back.
-    function clearHistory(word, address) {
+    function clearHistory(word, address, from) {
+        if (root) { root.clearHistory(word, address, win); return }
         agent?.write()
         const old = Lib.history, files = Lib.takeFiles(), jobs = Store.read("jobs.json"), had = { closed, lastTabs, downloads, pages: [] }
-        for (let i = 0; i < tabs.count; i++) { const p = pageAt(i); had.pages.push({ page: p, address: p.address, trail: p.trail(), job: p.job, lent: p.lent, muted: p.audioMuted }) }
+        for (const p of allPages()) had.pages.push({ page: p, address: p.address, trail: p.trail(), job: p.job, lent: p.lent, muted: p.audioMuted })
         Lib.setHistory(address ? old.filter(h => h.url !== address) : [])
         forgetPast(address)
-        say(word, "Undo", () => {   // what has come since stays
-            Lib.addVisits(old, true)
+        for (const p of had.pages) if (p.page.job) p.job = ""     // still with its agent. If the user takes it back later, Undo must not give it away again
+        const to = from ?? win, n = forgotten.length     // not in front of a bracket: that would call what the line before gives
+        to.say(word, "Undo", () => {   // what has come since stays, and what was deleted since stays away
+            const since = forgotten.slice(n)
+            if (since.includes("")) { to.say("Everything was deleted since then"); return }
+            Lib.addVisits(old.filter(h => (!address || h.url === address) && !since.includes(h.url)), true)
             if (!address) {
                 Lib.giveFiles(files)
                 if (jobs) { Store.write("jobs.json", jobs); agent?.load() }
                 downloads = [...downloads, ...had.downloads.filter(o => !downloads.some(d => d.id === o.id))].sort((a, b) => b.id - a.id)
             }
-            closed = [...had.closed, ...closed.filter(c => !had.closed.some(o => o.url === c.url))].slice(-1000)
-            lastTabs = lastTabs.map(t => had.lastTabs.find(o => o.url === t.url) ?? t)
+            const way = t => Array.isArray(t?.pages) ? { pages: t.pages.filter((p, i) => i === t.at || !since.includes(p)), at: t.pages.slice(0, t.at).filter(p => !since.includes(p)).length } : null
+            closed = [...had.closed.filter(o => !since.includes(o.url) && (!address || o.url === address || closed.some(c => c.id === o.id))).map(o => Object.assign({}, o, { trail: way(o.trail) })), ...closed.filter(c => !had.closed.some(o => o.id === c.id))].slice(-1000)
+            lastTabs = lastTabs.map(t => { const o = had.lastTabs.find(o => o.url === t.url); return o ? Object.assign({}, o, { trail: way(o.trail) }) : t })
             for (const p of had.pages) {
-                if (placeOf(p.page) < 0) continue
-                if (p.page.address === p.address && (!address || p.trail.pages.includes(address))) { p.page.older = p.trail.pages.slice(0, p.trail.at); p.page.newer = p.trail.pages.slice(p.trail.at + 1) }
+                if (!allPages().includes(p.page)) continue
+                if (p.page.address === p.address && (!address || p.trail.pages.includes(address))) { const t = way(p.trail); p.page.older = t.pages.slice(0, t.at); p.page.newer = t.pages.slice(t.at + 1) }
                 if (p.job && !p.page.job && agent?.find(p.job)) { p.page.lent = p.lent; p.page.audioMuted = p.muted; moveTo(p.page, p.job) }
             }
             keepSession()
@@ -421,6 +454,14 @@ ApplicationWindow {
         const page = view, all = page.trail(), rows = []
         for (let i = all.at + by; all.pages[i] && rows.length < 12; i += by) { const to = i; rows.push({ name: Lib.history.find(h => h.url === all.pages[to])?.title || Store.honest(all.pages[to]).replace(/^\w+:\/\/(www\.)?/, ""), glyph: by < 0 ? "arrow-left" : "arrow-right", run: () => page.jump(to) }) }
         if (rows.length) popup.under(button, rows, true)
+    }
+    /// It is loaded again there, so what is written on it is asked about first.
+    function moveOut(page) {
+        if (askAll(() => { if (placeOf(page) >= 0) moveOut(page) }, [page])) return
+        const t = tabOf(placeOf(page)), was = closed
+        closeTab(placeOf(page))
+        main.closed = was
+        another([Object.assign(t, { open: true, side: undefined, job: "" })])
     }
     function tabMenu(i) {
         const page = pageAt(i), act = f => () => { const now = placeOf(page); if (now >= 0) f(now) }   // others may close while the menu is open
@@ -436,6 +477,7 @@ ApplicationWindow {
             ...(pageAt(i).home || job ? [] : [{ name: pageAt(i).awake ? "Let this site sleep again" : "Never let this site sleep", glyph: "bolt", run: act(() => keepAwake(page)) }]),
             ...(job || pageAt(i).home || view.home ? [] : [split && inPair(pageAt(i)) ? { name: "Show one page again", glyph: "layout-columns", run: alone } : { name: "Show next to the open page", glyph: "layout-columns", off: i === current, run: act(() => sideBySide(page)) }]),
             null,
+            ...(job || pageAt(i).home ? [] : [{ name: "Move to a new window", glyph: "external-link", off: tabs.count < 2, run: act(() => moveOut(page)) }]),
             { name: "Close", glyph: "x", run: act(askClose) },
             { name: "Close other tabs", off: tabs.count < 2, run: act(() => closeOthers(page)) },
             Object.assign(entry("reopen", "arrow-back-up"), { off: !closed.length })
@@ -485,13 +527,14 @@ ApplicationWindow {
     }
     function bringFrom(browser) {
         const got = JSON.parse(Store.bring(browser.path)), marks = Lib.bookmarks, visits = Lib.history
-        const m = Lib.addMarks(got.marks), v = Lib.addVisits(got.visits), made = Lib.bookmarks, at = Date.now(), some = (n, one) => n + " " + one + (n === 1 ? "" : "s")
+        const m = Lib.addMarks(got.marks), v = Lib.addVisits(got.visits), made = Lib.bookmarks, had = new Set(visits.map(h => h.url)), added = new Set(Lib.history.filter(h => !had.has(h.url))), before = main.forgotten.length, some = (n, one) => n + " " + one + (n === 1 ? "" : "s")
         if (!m && !v) { say(got.error || `Everything from ${browser.name} is already here`); return }
         if (place !== "welcome") place = m ? "bookmarks" : "history"
         say(`${some(m, "bookmark")} and ${some(v, "page")} of history added` + (got.error ? ". " + got.error : ""), "Undo", () => {
-            const since = Lib.history.filter(h => h.at > at), urls = new Set(since.map(h => h.url))
+            const since = main.forgotten.slice(before), now = new Set(Lib.history.map(h => h.url))
             Lib.undoMarks(marks, made)
-            Lib.setHistory([...since, ...visits.filter(h => !urls.has(h.url))])
+            // without what was added, unless somebody has been there since. The oldest had to go for it and come back
+            Lib.setHistory([...Lib.history.filter(h => !added.has(h)), ...visits.filter(h => !now.has(h.url) && !since.includes(h.url) && !since.includes(""))])
         })
     }
     FileDialog {
@@ -538,6 +581,7 @@ ApplicationWindow {
         const link = request.linkUrl.toString(), text = request.selectedText.trim(), image = request.mediaType === ContextMenuRequest.MediaTypeImage
         if (link) rows.push({ name: "Open link in new tab", glyph: "plus", run: () => open(link, true, true) },
             { name: "Open link next to this page", glyph: "layout-columns", off: !!view.job, run: () => sideBySide(open(link, true, true)) },
+            { name: "Open link in new window", glyph: "external-link", run: () => another([{ url: link, open: true }]) },
             { name: "Open link in private window", glyph: "eye-off", run: () => Store.private_window(link) },
             { name: "Copy link", glyph: "copy", run: web(WebEngineView.CopyLinkToClipboard) },
             { name: "Save link as…", glyph: "download", run: () => saveNext(WebEngineView.DownloadLinkToDisk) }, null)
@@ -561,7 +605,11 @@ ApplicationWindow {
     // --- our own pages and panels ---
     function show(name) { place = place === name ? "" : name }
     function settings(page) { clearView(); settingsPage = page; place = "settings" }
-    function showAsk(part) { askPart = part ?? "ask"; asking = true; askLoader.item.focusQuestion() }
+    function showAsk(part) {
+        if (root && part === "agents") { root.come(); root.showAsk(part); return }     // they work in the first window
+        if (part === "agents" && !active && !Cfg.priv) come()
+        askPart = part ?? "ask"; asking = true; askLoader.item.focusQuestion()
+    }
     /// Where Ask AI lies over the page it goes away when something else shall be seen.
     function clearView() { if (width < 760) asking = false }
     function hideAsk() { asking = false; if (!view.home) view.forceActiveFocus() }
@@ -569,7 +617,7 @@ ApplicationWindow {
     function say(text, action, run, news) { toast.asked = !news && !!action; toast.text = text; toast.action = action ?? ""; toast.run = run ?? null; toast.since = Date.now(); toast.visible = true; toastTime.restart() }
     function blocked(to) { news("A pop-up window was blocked", "Open it", () => open(to)) }
     function elsewhere(text, what) { news(text, "Open", () => Store.show(what)) }
-    function pointTo(page) { news(`An agent wants to show you “${page.title || page.address}”`, "Show", () => { if (placeOf(page) >= 0) select(page.index) }) }
+    function pointTo(page) { last.news(`An agent wants to show you “${page.title || page.address}”`, "Show", () => { if (placeOf(page) >= 0) { select(page.index); come() } }) }
     // Pages on this computer. The engine can't limit them to the files beside them: a page that may load its styles could
     // read whatever the user can. So each folder is asked about once.
     function trusts(url) { const path = url.replace(/[?#].*/, ""); return /^file:/.test(path) && Cfg.v.localPages.split(/\s+/).some(p => p && (path === p || p.endsWith("/") && path.startsWith(p) && !path.slice(p.length).includes("/"))) }
@@ -666,20 +714,20 @@ ApplicationWindow {
     function download(request) {
         request.downloadDirectory = downloadFolder()
         fetchedBy[request.id] = request.view?.job ?? ""
-        const name = request.downloadFileName, chosen = saveAsked.find(a => (request.isSavePageDownload ? a.whole : request.view === a.page) && Date.now() - a.at < 300000), asks = (Cfg.v.askWhere || chosen) && !request.view?.job
+        const name = request.downloadFileName, chosen = saveAsked.find(a => a.whole === !!request.isSavePageDownload && (a.whole || request.view === a.page) && Date.now() - a.at < 300000), asks = (Cfg.v.askWhere || chosen) && !request.view?.job
         if (chosen) saveAsked = saveAsked.filter(a => a !== chosen)
         if (asks) { places[request.id] = ""; request.downloadFileName = `.${request.id}-${Date.now().toString(36)}.part` }   // a name of its own: two files can be called the same
         startDownload(request, name)   // at once: the engine drops what isn't accepted right away
-        if (asks) saveAs.ask(request, name)
+        if (asks) saveAs.ask(request, name, (request.view ?? chosen?.page)?.win)
     }
     property var saveAsked: []         // {page, whole, at}: where and when the user chose "Save … as…". The server may take its time
-    function saveNext(action) { saveAsked = [...saveAsked, { page: view, whole: action === WebEngineView.SavePage, at: Date.now() }].slice(-20); view.triggerWebAction(action) }
+    function saveNext(action) { main.saveAsked = [...main.saveAsked, { page: view, whole: action === WebEngineView.SavePage, at: Date.now() }].slice(-20); view.triggerWebAction(action) }
     property var fetchedBy: ({})       // the job whose page a download came from
     /// Still running, or not yet where it belongs.
     function busy(d) { return d.state === WebEngineDownloadRequest.DownloadInProgress || places[d.id] !== undefined }
     /// While the place isn't settled the file has a name that says nothing.
     function fileName(d) { const to = places[d.id]?.to; return to ? to.replace(/.*\//, "") : /^\.\d+-\w+\.part$/.test(d.downloadFileName) ? d.suggestedFileName : d.downloadFileName }
-    property var places: ({})          // where a download goes, by its number. Empty while the user is still choosing
+    property var places: root ? root.places : ({})          // where a download goes, by its number. Empty while the user is still choosing
     function rowOf(d, path, state) {
         const at = path || d.downloadDirectory + "/" + fileName(d), cut = at.lastIndexOf("/")
         return { id: d.id, url: d.url.toString(), downloadFileName: at.slice(cut + 1), downloadDirectory: at.slice(0, cut), receivedBytes: d.receivedBytes, state: state ?? d.state, interruptReasonString: d.interruptReasonString }
@@ -690,9 +738,9 @@ ApplicationWindow {
         if (path || places[d.id]) downloads = downloads.map(o => o === d ? row : o)
         delete places[d.id]
         Lib.addFile(row)
-        if (d.state !== WebEngineDownloadRequest.DownloadCompleted) news(row.downloadFileName + " couldn't be downloaded", "Show", () => place = "downloads")
-        else if (why) news(`It is in ${row.downloadDirectory}, because there it couldn't be saved: ${why}`, "Show", () => Store.show(row.downloadDirectory))
-        else news(row.downloadFileName + " downloaded", "Open", () => Store.show(at))
+        if (d.state !== WebEngineDownloadRequest.DownloadCompleted) last.news(row.downloadFileName + " couldn't be downloaded", "Show", () => last.place = "downloads")
+        else if (why) last.news(`It is in ${row.downloadDirectory}, because there it couldn't be saved: ${why}`, "Show", () => Store.show(row.downloadDirectory))
+        else last.news(row.downloadFileName + " downloaded", "Open", () => Store.show(at))
     }
     function look(d) {
         const to = places[d.id]
@@ -700,27 +748,28 @@ ApplicationWindow {
         else if (d.state === WebEngineDownloadRequest.DownloadInterrupted || d.state === WebEngineDownloadRequest.DownloadCompleted && to === undefined) ended(d)
         else if (d.state === WebEngineDownloadRequest.DownloadCompleted && to) Store.moveFile(d.id, d.downloadDirectory + "/" + d.downloadFileName, to.to, to.over)
     }
-    Connections { target: Store; function onMoved(id, path, why) { const d = win.downloads.find(d => d.id === id); if (d) win.ended(d, path, why) } }
-    function forgetDownloads() { downloads = downloads.filter(busy); Lib.forgetFiles() }
+    Connections { target: Store; enabled: !win.root; function onMoved(id, path, why) { const d = win.downloads.find(d => d.id === id); if (d) win.ended(d, path, why) } }
+    function forgetDownloads() { main.downloads = downloads.filter(busy); Lib.forgetFiles() }
     function startDownload(request, name) {
         downloads = [request, ...downloads]
         // a tab that was only opened for it has nothing to show
         const p = request.view
-        if (p && placeOf(p) >= 0) p.onlyFor.start()
+        if (p && allPages().includes(p)) p.onlyFor.start()
         request.stateChanged.connect(() => {
             downloads = downloads.slice()
             look(request)
         })
         request.accept()
-        news("Downloading " + name, "Show", () => place = "downloads")
+        last.news("Downloading " + name, "Show", () => last.place = "downloads")
     }
     FileDialog {
         id: saveAs
+        parentWindow: win.last
         property var queue: []         // one after the other
         fileMode: FileDialog.SaveFile
-        function ask(d, name) { queue = [...queue, { d, name }]; if (queue.length === 1) show() }
+        function ask(d, name, from) { queue = [...queue, { d, name, from }]; if (queue.length === 1) show() }
         property string folder: ""     // the last one they chose: files often come in groups
-        function show() { selectedFile = "file://" + (folder || win.downloadFolder()).split("/").map(encodeURIComponent).join("/") + "/" + encodeURIComponent(queue[0].name); open() }
+        function show() { const from = queue[0].from; parentWindow = win.windows().includes(from) && from.visible ? from : win.last; selectedFile = "file://" + (folder || win.downloadFolder()).split("/").map(encodeURIComponent).join("/") + "/" + encodeURIComponent(queue[0].name); open() }
         function next() { queue = queue.slice(1); if (queue.length) Qt.callLater(show) }
         onAccepted: {
             const d = queue[0].d
@@ -743,27 +792,43 @@ ApplicationWindow {
     property bool saves: true          // the last lists could be written
     property var closedKept: null      // the list as it was last written
     readonly property bool keepsTabs: !Cfg.priv && Cfg.v.remember
-    function keepSession() { if (keepsTabs) sessionTime.start() }   // not restart: a page that changes its title every second would keep it from ever being saved
+    function keepSession() { if (root) root.keepSession(); else if (keepsTabs) sessionTime.start() }   // not restart: a page that changes its title every second would keep it from ever being saved
     function writeSession(again) {
         sessionTime.stop()
-        if (!keepsTabs || !tabs.count) return
+        if (!keepsTabs) return
         const list = []
-        for (let i = 0; i < tabs.count; i++) {
-            const page = pageAt(i), url = page?.address
-            if (url) list.push({ url, title: tabs.get(i).title, icon: tabs.get(i).favicon, pinned: tabs.get(i).pinned, again: !!again, job: page.lent ? "" : tabs.get(i).job, open: i === current, side: pair?.left === page ? "left" : pair?.right === page ? "right" : undefined, used: page.used, trail: Lib.keeps ? page.trail() : null })
+        let n = 0      // only windows that have something to come back with are counted
+        for (const w of windows()) {
+            const own = []
+            for (let i = 0; i < w.tabs.count; i++) { const t = w.tabOf(i, again); if (t) own.push(n ? Object.assign(t, { window: n }) : t) }
+            if (own.length) { list.push(...own); n++ }
         }
+        if (!list.length && !tabs.count) return
         // tabs from last time that nobody opened yet wait on
         const have = new Set(list.map(t => t.url))
         list.push(...(list.length ? lastTabs.filter(t => !have.has(t.url)).slice(0, 1000).map(t => Object.assign({}, t, { again: false, open: false })) : lastTabs))
         const fine = Store.write("session.json", JSON.stringify(list))
-        if (!fine && saves) news("Your tabs and history couldn't be saved. Is the disk full?")
+        if (!fine && saves) last.news("The latest changes couldn't be saved. Is the disk full?")
         saves = fine
         if (closedKept !== closed) { closedKept = closed; Store.write("closed.json", JSON.stringify(closed.filter(c => !c.quiet).slice(-30))) }
     }
+    /// A tab as it is written down.
+    function tabOf(i, again) {
+        const page = pageAt(i), url = page?.address
+        return !url ? null : { url, title: tabs.get(i).title, icon: tabs.get(i).favicon, pinned: tabs.get(i).pinned, again: !!again, job: page.lent ? "" : tabs.get(i).job, open: i === current, side: pair?.left === page ? "left" : pair?.right === page ? "right" : undefined, used: page.used, trail: Lib.keeps ? page.trail() : null }
+    }
     Timer { id: sessionTime; interval: 1500; onTriggered: win.writeSession() }
     function restore() {
-        const list = lastTabs
+        const all = lastTabs
         lastTabs = []
+        fill(all.filter(t => !t.window))
+        for (const n of new Set(all.map(t => t.window).filter(n => n))) another(all.filter(t => t.window === n))
+        warm.restart()
+        // when a page takes the whole browser down, the next start must not open it again by itself
+        Store.write("starting.json", "1")
+        safe.restart()
+    }
+    function fill(list) {
         // they load when they are first shown, only the ones used last do it by themselves
         let open = null
         const sides = {}
@@ -780,10 +845,6 @@ ApplicationWindow {
         if (sides.left && sides.right) pair = sides
         if (tabs.count > list.length && pageAt(0).home) tabs.remove(0)
         for (let i = 0; i < tabs.count; i++) if (pageAt(i) === open) select(i)
-        warm.restart()
-        // when a page takes the whole browser down, the next start must not open it again by itself
-        Store.write("starting.json", "1")
-        safe.restart()
     }
     Timer { id: safe; interval: 8000; onTriggered: Store.write("starting.json", "0") }
     /// What sites stored themselves can only go while no page uses it.
@@ -795,13 +856,21 @@ ApplicationWindow {
     // Asked from pages that can be gone when the answer comes, and what was written there goes with them.
     function askSignOut() { say("Sign out of all sites? Drafts and offline files that sites keep here go too.", Cfg.priv ? "Sign out" : "Sign out and restart", signOut) }
     function askForgetAll() {
-        say("Delete the history, sign-ins and all that sites stored?", Cfg.priv ? "Delete" : "Delete and restart", () => { Lib.setHistory([]); forgetPast(); webProfile.clearHttpCache(); Cfg.set("zooms", {}); lastTabs = []; signOut() })
+        say("Delete the history, sign-ins and all that sites stored?", Cfg.priv ? "Delete" : "Delete and restart", () => { Lib.setHistory([]); main.forgetPast(); webProfile.clearHttpCache(); Cfg.set("zooms", {}); main.lastTabs = []; signOut() })
     }
     function askRemove(id, host) { say(`Remove the password for ${host}?`, "Remove", () => Vault.remove(id)) }
-    function resetTo(next) { const old = Cfg.v; Cfg.replace(next); say("These settings are back to normal", "Undo", () => Cfg.replace(old)) }
+    function resetTo(next) {
+        const old = Cfg.v
+        Cfg.replace(next)
+        say("These settings are back to normal", "Undo", () => {     // only these, and only where nobody has chosen something else since
+            const now = Object.assign({}, Cfg.v)
+            for (const key of Object.keys(next)) if (old[key] !== next[key] && now[key] === next[key]) now[key] = old[key]
+            Cfg.replace(now)
+        })
+    }
     function sortMarks() { const old = Lib.bookmarks, made = [...old].sort((a, b) => a.title.localeCompare(b.title)); Lib.setBookmarks(made); say("Bookmarks sorted", "Undo", () => Lib.undoMarks(old, made)) }
     function forgetLast() { const old = lastTabs; lastTabs = []; keepSession(); say("Forgotten", "Undo", () => { lastTabs = old; keepSession() }) }
-    function restart(why) { again = why ?? "restart"; quitting = true; win.close() }
+    function restart(why) { main.quit(why ?? "restart") }
 
     // with tabs at the top the sidebar has little in it, so it is remembered apart
     readonly property string sideKey: Cfg.v.tabs === "top" ? "sidebarTop" : "sidebar"
@@ -812,7 +881,7 @@ ApplicationWindow {
     function toggleSide() { if (narrow) sidePeek = !sidePeek; else Cfg.set(sideKey, !Cfg.v[sideKey]) }
 
     // --- start and end ---
-    readonly property string secret: Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)   // marks messages from our own scripts
+    readonly property string secret: root ? root.secret : Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)   // marks messages from our own scripts
     function builtIn(name, code, world) {
         const script = WebEngine.script()
         script.name = name
@@ -827,6 +896,7 @@ ApplicationWindow {
     // gets a new process, and scripts of a single tab come there too late.
     property var shields: ({})
     function shield(url, frame) {
+        if (root) { root.shield(url, frame); return }
         const kind = frame ? "frame " : "page ", key = kind + hostOf(url)
         const known = shields[key], code = known ? "" : blocker.scripts(url, signFor(url), frame)
         if (!known && !code) return     // nothing to do there, or the filters aren't ready yet
@@ -843,10 +913,11 @@ ApplicationWindow {
     Connections {
         target: blockerObject
         function onFramed(url) { win.shield(url, true) }
-        function onListedChanged() { win.refresh?.reload(); win.refresh = null; if (win.scriptState && win.scriptState !== win.scriptsNeed()) win.loadScripts() }   // new filters
+        function onListedChanged() { const r = win.refresh; win.refresh = null; if (r && win.allPages().includes(r.page) && r.page.loads === r.loads) r.page.reload(); if (win.scriptState && win.scriptState !== win.scriptsNeed()) win.loadScripts() }   // new filters
     }
     property string scriptState
     function loadScripts() {
+        if (root) return root.loadScripts()
         const list = Cfg.v.scripts ? JSON.parse(Store.scripts()) : [], own = []
         scriptState = scriptsNeed()
         if (Cfg.v.gpc) own.push(builtIn("gpc", `Object.defineProperty(Navigator.prototype, "globalPrivacyControl", { get: () => true, enumerable: true, configurable: true })`, WebEngineScript.MainWorld))
@@ -867,10 +938,11 @@ ApplicationWindow {
     }
     property var extensionManager: null    // made only for people who have extensions
     function addExtension(path) {
+        if (root) { root.addExtension(path); return }
         if (!extensionManager) {
             extensionManager = webProfile.extensionManager
             extensionManager.loadFinished.connect(e => {
-                if (e.error) { news("The extension couldn't be loaded: " + e.error); return }
+                if (e.error) { last.news("The extension couldn't be loaded: " + e.error); return }
                 extensionManager.setExtensionEnabled(e, true)   // Qt leaves it off
                 if (!Cfg.v.extensions.includes(e.path)) Cfg.set("extensions", [...Cfg.v.extensions, e.path])
             })
@@ -887,7 +959,7 @@ ApplicationWindow {
         blocker.useLists(Cfg.v.cookieBars, Cfg.v.filterLanguages || Store.languages(), Cfg.v.filterUrls, Cfg.v.filterOwn)
     }
     property string engineAgent        // names Qt WebEngine
-    property string plainAgent         // the same without it: more sites work and we stand out less
+    property string plainAgent: root ? root.plainAgent : ""         // the same without it: more sites work and we stand out less
     function applyProfile() {
         blocker.agent = Cfg.v.userAgent ? "" : engineAgent
         webProfile.httpUserAgent = Cfg.v.userAgent || plainAgent
@@ -909,15 +981,16 @@ ApplicationWindow {
     }
     Connections {
         target: Store
-        function onSpelled(why) { if (!why) win.spell(); else if (win.place) win.news("The dictionary isn't there: " + why) }
+        enabled: !win.root
+        function onSpelled(why) { if (!why) win.spell(); else if (win.last.place) win.last.news("The dictionary isn't there: " + why) }
         function onVideo(why) {
             if (why) win.videoAsked = false
             if (!Cfg.v.protectedVideo) return   // turned off meanwhile
-            if (why) win.news("Widevine isn't there: " + why + ". Turn it on again to try once more.")
-            else { win.needsRestart = true; win.news("Protected video plays after a restart", "Restart now", () => win.restart()) }
+            if (why) win.last.news("Widevine isn't there: " + why + ". Turn it on again to try once more.")
+            else { Cfg.needsRestart = true; win.last.news("Protected video plays after a restart", "Restart now", () => win.restart()) }
         }
     }
-    Connections { target: Cfg; function onVChanged() { win.rankTabs(); if (win.awakeTabs().some(p => !p.url.toString())) warm.restart(); win.applyBlocking(); win.applyProfile(); if (win.scriptState !== win.scriptsNeed()) win.loadScripts() } }
+    Connections { target: Cfg; enabled: !win.root; function onVChanged() { win.rankTabs(); if (win.awakeTabs().some(p => !p.url.toString())) warm.restart(); win.applyBlocking(); win.applyProfile(); if (win.scriptState !== win.scriptsNeed()) win.loadScripts() } }
 
     WebEngineProfilePrototype {
         id: kept
@@ -928,6 +1001,7 @@ ApplicationWindow {
     }
     Component { id: forgetful; WebEngineProfile { offTheRecord: true } }
     Component.onCompleted: {
+        if (root) return
         webProfile = Cfg.priv || !Cfg.v.remember ? forgetful.createObject(win) : kept.instance()
         if (!blocker.guard(webProfile)) { console.error("no ad blocking or cookie filter, not starting"); Qt.exit(1); return }
         engineAgent = webProfile.httpUserAgent
@@ -942,8 +1016,8 @@ ApplicationWindow {
             tell(n.title, `${hostOf(from)}\n${n.message}`.trim(), () => {   // whose it is comes first: the end can be cut off
                 // shortcut: the engine doesn't say which tab it was. Of two accounts it is the one whose title changed at that moment
                 const fits = []
-                for (let i = 0; i < tabs.count; i++) if ((pageAt(i).address + "/").startsWith(from)) fits.push(pageAt(i))
-                if (fits.length) select(fits.sort((a, b) => Math.abs(a.titled - at) - Math.abs(b.titled - at))[0].index)
+                for (const p of allPages()) if ((p.address + "/").startsWith(from)) fits.push(p)
+                if (fits.length) { const p = fits.sort((a, b) => Math.abs(a.titled - at) - Math.abs(b.titled - at))[0]; last = p.win; p.win.select(p.index) }
                 n.click()
             })
         })
@@ -951,7 +1025,7 @@ ApplicationWindow {
 
         const wanted = Store.wanted()
         lastTabs = keepsTabs ? Lib.read("session.json") : []
-        closed = keepsTabs ? Lib.read("closed.json").filter(c => Array.isArray(c.trail?.pages)) : []
+        closed = keepsTabs ? Lib.read("closed.json").filter(c => Array.isArray(c.trail?.pages)).map((c, i) => Object.assign({ id: `old ${i}` }, c)) : []
         closedKept = closed
         const fell = keepsTabs && Store.read("starting.json") === "1"
         if (fell) { Store.write("starting.json", "0"); say("The browser didn't start well last time, so your tabs wait here.") }
@@ -968,78 +1042,139 @@ ApplicationWindow {
         const hurt = Cfg.priv ? "" : Store.damaged()
         if (hurt) news(`Couldn't be read and was put aside: ${hurt}`, "Show", () => Store.show(Store.folder(hurt.startsWith("settings") ? "config" : "data")))
     }
-    property WebTab refresh: null      // it waits for the new filters
+    property var refresh: null         // {page, loads}: it waits for the new filters
     property bool quitting: false
     property string lose               // what the user knows will end with the window
-    property bool warned: false        // they know that the disk is full
+    property bool despite: false       // they know that the disk is full
     /// What is lost without any page noticing.
-    function unfinished() {
-        const made = logins.questions.find(q => q.made), files = downloads.filter(busy).length
-        return [logins.making || made ? `The new password for ${logins.making || made.host} isn't saved yet` : logins.importing.length ? "Passwords are still being imported" : logins.saving.length ? "A password is still being saved" : "",
-            files ? files === 1 ? "A download isn't finished" : `${files} downloads aren't finished` : ""].filter(Boolean).join(". ")
+    function unfinished(stays) {
+        const made = logins.questions.find(q => q.made), files = stays ? 0 : downloads.filter(busy).length
+        return [logins.making.length || made ? `The new password for ${(logins.making[0] ?? made).host} isn't saved yet` : logins.importing.length ? "Passwords are still being imported" : logins.saving.length ? "A password is still being saved" : "",
+            files ? files === 1 ? "A download isn't finished" : `${files} downloads aren't finished` : "", stays && agent?.working ? "An agent is still working in this window" : ""].filter(Boolean).join(". ")
+    }
+    property bool leavingAll: false
+    function goesOn(without) { return windows().some(w => !(without ?? [win]).includes(w) && w.visible) }
+    /// Everything ends. With several windows the pages of each are asked, one window after the other, and none closes before all agree.
+    /// `known` is what they know will be lost, `given` the pages {page, loads, why} they have given up. After each such answer it
+    /// begins again: they took their time, and meanwhile somebody may have written elsewhere, or closed or opened a window.
+    function quit(starts, known, given, over) {
+        if (root) { root.quit(starts, known, given, over); return }
+        const all = windows().filter(w => w.visible), lost = given ?? [], of = w => lost.filter(g => g.page?.win === w)
+        if (all.length === 1) {
+            const w = all[0]
+            w.again = starts
+            w.waved = of(w)
+            if (known !== undefined) w.lose = known
+            if (starts || known !== undefined) w.quitting = true
+            w.despite = !!over
+            w.close()
+            return
+        }
+        const lack = () => [...new Set(windows().filter(w => w.visible).map((w, i) => w.unfinished(i > 0)).filter(Boolean))].join(". "), ends = lack(), count = all.reduce((n, w) => n + w.tabs.count, 0)
+        if (Cfg.v.confirmClose && !starts && known === undefined) { last.say(`Close ${count} tabs in ${all.length} windows?`, "Close them", () => quit(starts, "")); return }
+        if (ends && ends !== known) { last.say(ends, "Close anyway", () => quit(starts, ends, lost, over)); return }
+        const step = i => {
+            const w = all[i]
+            if (!w) {
+                // the pages took their time, too: a download can have begun, or a window
+                if (lack() && lack() !== known || goesOn(all)) quit(starts, known ?? "", lost, over)
+                else if (finish(starts, known ?? "", over)) Qt.exit(0)
+                return
+            }
+            w.waved = of(w)
+            const asks = w.askAll(() => {
+                const more = w.waved.filter(g => g.why && !lost.some(o => o.page === g.page && o.loads === g.loads))
+                if (more.length) quit(starts, known ?? "", [...lost, ...more], over); else step(i + 1)
+            })
+            if (!asks) step(i + 1)
+        }
+        step(0)
+    }
+    /// This window goes, the others stay. Its tabs can be opened again there.
+    function part() {
+        for (const j of agent?.jobs ?? []) if (j.open) j.stop()     // first: what was lent to them is the user's again
+        const had = []
+        for (let i = 0; i < tabs.count; i++) { const p = pageAt(i); if (!p.home && (!p.job || p.seen)) had.push(shut(p, i)) }
+        main.closed = [...closed, ...had].slice(-1000)
+        if (main.last === win) main.last = windows().find(w => w !== win && w.visible)
+        sure = quitting = false
+        lose = ""
+        if (root) { root.others = root.others.filter(w => w !== win); root.keepSession(); Qt.callLater(() => win.destroy()); return true }
+        const was = closed
+        leavingAll = true       // the last tab leaves an empty one
+        for (let i = tabs.count - 1; i >= 0; i--) if (!pageAt(i).home) closeTab(i)
+        leavingAll = false
+        closed = was
+        place = ""
+        visible = false         // it comes back when an agent starts something, see Agents.add
+        keepSession()
+        return false
     }
     onClosing: event => {
+        const stays = goesOn()
         if (Cfg.v.confirmClose && tabs.count > 1 && !quitting) {
             event.accepted = false
             say(`Close ${tabs.count} tabs?`, "Close them", () => { quitting = true; win.close() })
             return
         }
-        const starts = again
+        const starts = again, over = despite, anew = lost => { again = starts; quitting = true; lose = lost; despite = over; win.close() }
         again = ""
-        const ends = unfinished(), known = lose
-        if (ends && ends !== known) { event.accepted = quitting = sure = false; waved = []; say(ends, "Close anyway", () => { again = starts; quitting = true; lose = ends; win.close() }); return }
-        if (askAll(() => { again = starts; quitting = true; lose = known; win.close() })) { event.accepted = false; return }
-        if (!finish(starts, known)) event.accepted = quitting = sure = false
+        despite = false
+        const ends = unfinished(stays), known = lose
+        if (ends && ends !== known) { event.accepted = quitting = sure = false; waved = []; say(ends, "Close anyway", () => anew(ends)); return }
+        if (askAll(() => anew(known))) { event.accepted = false; return }
+        if (stays) { event.accepted = part(); return }
+        if (!main.finish(starts, known, over)) event.accepted = quitting = sure = false
+        else if (root) Qt.callLater(Qt.exit, 0)      // the first one is hidden and would stay
     }
     /// The last step, when nobody objects any more. Says whether the window may go.
-    function finish(starts, known) {
+    function finish(starts, known, over) {
         writeSession(starts)
-        if (!warned && !Store.saved()) {
-            warned = true
-            say("Your tabs and history couldn't be saved. Is the disk full?", "Close anyway", () => { again = starts; quitting = true; lose = known; win.close() })
+        agent?.write()
+        Cfg.flush()
+        Lib.flush()
+        if (!Store.saved() && !over) {
+            last.say("The latest changes couldn't be saved. Is the disk full?", "Close anyway", () => quit(starts, known, [], true))
             return false
         }
         // only now: what sites store after a restart that was called off would be deleted too
         if (starts === "forget") {
             blocker.deleteCookies(webProfile)
-            if (!Store.forgetSites()) { say("Signed out of sites that use cookies. The others are still signed in: this couldn't be written down. Is the disk full?"); return false }
+            if (!Store.forgetSites()) { last.say("Signed out of sites that use cookies. The others are still signed in: this couldn't be written down. Is the disk full?"); return false }
         }
         if (safe.running) Store.write("starting.json", "0")
         for (const d of downloads.filter(busy))
             if (d.state === WebEngineDownloadRequest.DownloadCompleted) Lib.addFile(rowOf(d, Store.keepFile(d.downloadDirectory + "/" + d.downloadFileName, fileName(d))))   // it is here, only not yet where they want it
             else Lib.addFile(rowOf(d, "", WebEngineDownloadRequest.DownloadInterrupted))
-        Cfg.flush()
-        Lib.flush()
         if (starts) Store.restart()   // only now: it waits for this one to end
         return true
     }
     Connections {
         target: Store
+        enabled: !win.root
         function onOpened(address) {
-            if (!address) win.newTab()
-            else if (win.view.home) win.go(address)
-            else win.open(win.blocker.toUrl(address, Cfg.searchUrl))
-            win.raise()
-            win.requestActivate()
+            const w = address ? win.last : win.visible ? win.another() : win    // started once more, on another workspace perhaps
+            if (address) w.view.home ? w.go(address) : w.open(win.blocker.toUrl(address, Cfg.searchUrl))
+            w.come()
         }
         function onNotified(id, clicked) {
             const n = win.notes[id]
             delete win.notes[id]
             if (!clicked || !n) return
             n()
-            win.raise()
-            win.requestActivate()
+            win.last.come()
         }
     }
 
     Blocker { id: blockerObject }
+    // shortcut: each window asks by itself, so an Ollama that was started from one ends with it. One for all when somebody minds
     Ai {
         id: aiObject
         onToken: text => win.answer(text)
         onBusyChanged: if (!busy) win.pour()
         onFailed: why => { if (chatList.count) chatList.setProperty(chatList.count - 1, "error", why) }
     }
-    Loader { id: agentLoader; active: Cfg.v.agent && !Cfg.priv; sourceComponent: Agents { win: browserWindow } }
+    Loader { id: agentLoader; active: !win.root && Cfg.v.agent && !Cfg.priv; sourceComponent: Agents { win: browserWindow } }
     ListModel { id: chatList; property string url; property string to }
     ListModel { id: tabList }
 
@@ -1054,7 +1189,7 @@ ApplicationWindow {
             required property var modelData
             sequences: win.allKeys(modelData)
             context: Qt.ApplicationShortcut
-            enabled: !win.capturing
+            enabled: win.mine && !win.capturing
             onActivated: modelData.run()
         }
     }
@@ -1064,13 +1199,14 @@ ApplicationWindow {
             required property int index
             sequence: "Ctrl+" + (index + 1)
             context: Qt.ApplicationShortcut
+            enabled: win.mine
             onActivated: { const own = win.groupEnd(""); if (index === 8) win.select(own - 1); else if (index < own) win.select(index) }
         }
     }
     Shortcut {
         sequence: "Escape"
         context: Qt.ApplicationShortcut
-        enabled: !win.capturing && (win.finding || win.place !== "" || win.full || win.sidePeek) && !popup.opened && !markEditor.opened && !logins.listing
+        enabled: win.mine && !win.capturing && (win.finding || win.place !== "" || win.full || win.sidePeek) && !popup.opened && !markEditor.opened && !logins.listing
         onActivated: if (win.sidePeek) win.sidePeek = false; else if (win.finding) { win.finding = false; win.view.findText(""); win.view.forceActiveFocus() } else if (win.place) win.place = ""; else win.fullScreen()
     }
 
@@ -1692,7 +1828,7 @@ ApplicationWindow {
 
     function mainMenu() {
         popup.under(menuButton, [
-            entry("newTab", "plus"), entry("private", "eye-off"), entry("reopen", "arrow-back-up", !closed.length), null,
+            entry("newTab", "plus"), entry("window", "external-link"), entry("private", "eye-off"), entry("reopen", "arrow-back-up", !closed.length), null,
             entry("bookmarks", "bookmarks"), entry("history", "history"), entry("downloads", "download"), null,
             entry("find", "file-search", view.home), entry("zoomIn", "zoom-in", view.home), entry("zoomOut", "zoom-out", view.home), entry("print", "printer", view.home), entry("fullscreen", "maximize"), entry("devtools", "code", view.home), null,
             entry("settings", "settings"), { name: "Help and about", glyph: "help", run: () => settings("about") }, entry("quit", "x")
@@ -1759,7 +1895,7 @@ ApplicationWindow {
                 visible: Cfg.v.blockAds
                 spacing: 10
                 Txt { text: "Hide cookie questions on all sites"; Layout.fillWidth: true }
-                Toggle { checked: Cfg.v.cookieBars; onToggled: { win.refresh = win.view; Cfg.set("cookieBars", checked) } Accessible.name: "Hide cookie questions on all sites" }
+                Toggle { checked: Cfg.v.cookieBars; onToggled: { win.main.refresh = { page: win.view, loads: win.view.loads }; Cfg.set("cookieBars", checked) } Accessible.name: "Hide cookie questions on all sites" }
             }
             Repeater {
                 model: site.given

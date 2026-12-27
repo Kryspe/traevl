@@ -36,6 +36,7 @@ Item {
     })
     readonly property var first: load()    // what the browser started with
     property var v: first
+    property bool needsRestart: false      // something was changed that the engine reads only when it starts
 
     readonly property var agentAsks: [{ value: "never", name: "Never" }, { value: "risky", name: "Before risky steps" }, { value: "sites", name: "Also on every new site" }]
     readonly property var agentModels: [{ value: "claude-haiku-5-5", name: "Haiku 5.5, quick" }, { value: "claude-sonnet-5-6", name: "Sonnet 5.6" }, { value: "claude-opus-5-6", name: "Opus 5.6, thorough" }]

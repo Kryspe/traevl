@@ -10,6 +10,7 @@ makedepends=(rust lld)
 optdepends=('libsecret: keep passwords and AI keys in the system keyring'
             'ollama: answers from this computer'
             'libnotify: notifications of sites'
+            'xdg-desktop-portal: file dialogs in a process of their own'
             'geoclue: your location, for sites you allow it to'
             'libarchive: protected video')
 options=(!lto)

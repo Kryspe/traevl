@@ -32,8 +32,8 @@ Item {
     function isMarked(url) { return bookmarks.some(b => b.url === url) }
     /// Takes back one step, which made `made` from `old`. What has changed since stays.
     function undoMarks(old, made) {
-        const now = new Map(bookmarks.map(b => [b.url, b])), then = new Set(made.map(b => b.url)), back = new Set(old.map(b => b.url))
-        setBookmarks([...old.filter(b => now.has(b.url) || !then.has(b.url)).map(b => now.get(b.url) ?? b), ...bookmarks.filter(b => !then.has(b.url) && !back.has(b.url))])
+        const now = new Map(bookmarks.map(b => [b.url, b])), then = new Map(made.map(b => [b.url, b])), back = new Set(old.map(b => b.url))
+        setBookmarks([...old.filter(b => now.has(b.url) || !then.has(b.url)).map(b => now.get(b.url) ?? b), ...bookmarks.filter(b => !back.has(b.url) && then.get(b.url) !== b)])     // not the same object: somebody has changed it
     }
     function setBookmarks(list) { bookmarks = list; Store.write("bookmarks.json", JSON.stringify(list, null, 1)) }
     function toggleMark(url, title, icon) {

@@ -263,7 +263,7 @@ Rectangle {
             }
             Txt { visible: Cfg.priv; Layout.fillWidth: true; Layout.leftMargin: 20; Layout.bottomMargin: 6; color: Cfg.text2; text: "This is a private window: what you change here lasts until you close it." }
             Rectangle {
-                visible: set.win.needsRestart
+                visible: Cfg.needsRestart
                 Layout.fillWidth: true
                 Layout.leftMargin: 20; Layout.rightMargin: 20
                 Layout.preferredHeight: Cfg.rowHeight + 16

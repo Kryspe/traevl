@@ -41,7 +41,7 @@ Item {
         text: [row.told ? row.r.about : "", row.r.warn].filter(Boolean).join(" ")
         size: 14; color: Cfg.text2; wrapMode: Text.Wrap; Layout.fillWidth: true
     }
-    function change(v) { Cfg.set(r.key, v); if (r.restart && !Cfg.priv) win.needsRestart = true }
+    function change(v) { Cfg.set(r.key, v); if (r.restart && !Cfg.priv) Cfg.needsRestart = true }
 
     ColumnLayout {
         id: body

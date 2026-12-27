@@ -9,7 +9,11 @@ Terminal=false
 Categories=Network;WebBrowser;
 MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
 StartupWMClass=browser
-Actions=private;
+Actions=window;private;
+
+[Desktop Action window]
+Name=New window
+Exec=browser
 
 [Desktop Action private]
 Name=New private window

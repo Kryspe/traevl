@@ -12,7 +12,8 @@ Rectangle {
     required property Item anchor      // where the list opens when it was asked for with a button or keys
     property var questions: []         // {host, user, update, ticket}: passwords that could be saved, one after another
     readonly property var question: questions[0] ?? null
-    onQuestionChanged: name.text = question?.user ?? ""
+    property var names: ({})           // by ticket: user names that were typed into a question, which another one may cover for a while
+    onQuestionChanged: name.text = names[question?.ticket] ?? question?.user ?? ""
     property var asked: null           // the chosen login while its password is on the way
     property var spot: null            // the field on the page, as the page part described it
     property string wanted: ""         // the list ("field" or "keys") that shows if Dashlane finds something
@@ -99,17 +100,21 @@ Rectangle {
         menu.tell(true)
     }
     function choose(login, code) { asked = { ticket: Vault.secret(login.id, code), login, code, origin: Vault.origin(address) } }
-    property string making: ""         // the host that has just got a password, before the keyring knows about it
-    Timer { interval: 100000; running: logins.making !== ""; onTriggered: logins.making = "" }     // the page went away in the middle
+    property var making: []            // {host, ticket}: passwords that were just made, until the keyring has answered. The page has to fill them in for a ticket
+    Timer { interval: 100000; running: logins.making.some(m => !m.ticket); onTriggered: logins.making = logins.making.filter(m => m.ticket) }     // it went away in the middle
     function useStrong(text) {
-        const page = address
-        making = Vault.host(page)
-        fill({ origin: Vault.origin(page), fresh: text }, done => { offers = [...offers, Vault.offer(page, done.user, text, true)] })   // at once, so it can't get lost
+        const page = address, host = Vault.host(page), n = Math.random()
+        making = [...making, { host, n, ticket: 0 }]
+        fill({ origin: Vault.origin(page), fresh: text }, done => {   // saved at once, so it can't get lost
+            const ticket = done ? Vault.offer(page, done.user, text, true) : 0
+            making = [...making.filter(m => m.n !== n), ...(ticket ? [{ host, n, ticket }] : [])]
+            offers = [...offers, ticket]
+        })
     }
     function fill(given, then) {
         const view = win.view
         view.forceActiveFocus()
-        view.mainFrame.runJavaScript(`globalThis.logins?.fill(${JSON.stringify(given)})`, WebEngineScript.ApplicationWorld, done => { if (done) then?.(done); else { making = ""; win.say("There is no sign-in form to fill in") } })
+        view.mainFrame.runJavaScript(`globalThis.logins?.fill(${JSON.stringify(given)})`, WebEngineScript.ApplicationWorld, done => { then?.(done); if (!done) win.say("There is no sign-in form to fill in") })
     }
     // Vault answers all windows, so each remembers the numbers of what it asked for
     property var offers: []            // passwords that a page of this window has given
@@ -131,10 +136,10 @@ Rectangle {
             if (!secret) logins.win.say(a.login.dashlane ? "Dashlane didn't give it. Is it unlocked?" : "The keyring didn't give the password")
             else logins.fill(a.code ? { origin: a.origin, code: secret } : { origin: a.origin, user: a.login.user.replace(/ \(not saved yet \d+\)$/, ""), password: secret })
         }
-        function onOffered(host, user, update, ticket, made) {   // of one site only the last counts, without a ticket there is nothing to save
-            if (made && host === logins.making) logins.making = ""
-            const others = logins.questions.filter(q => Vault.waits(q.ticket))
-            const fresh = ticket && logins.offers.includes(ticket) ? [{ host, user, update, ticket, made }] : [], typing = name.activeFocus && others[0] === logins.question ? 1 : 0
+        function onOffered(host, user, update, ticket, made) {   // perhaps there is nothing to save, or something waits no more
+            logins.making = logins.making.filter(m => m.ticket !== ticket)
+            const others = logins.questions.filter(q => Vault.waits(q.ticket) && q.ticket !== ticket)
+            const fresh = logins.offers.includes(ticket) && Vault.waits(ticket) ? [{ host, user, update, ticket, made }] : [], typing = name.activeFocus && others[0] === logins.question ? 1 : 0
             logins.questions = [...others.slice(0, typing), ...fresh, ...others.slice(typing)]     // what they have just done comes first, but not under their hands
         }
         function onImported(ticket, added, had, failed) {
@@ -143,7 +148,7 @@ Rectangle {
             logins.win.news(added < 0 ? "There are no passwords in that file. Export them as CSV." : failed ? `${added} added, ${failed} couldn't be saved in the keyring`
                 : `${added} added` + (had ? `, ${had} were already here` : "") + ". Delete the file now, anyone can read it.")
         }
-        function onKept(ticket, ok) { if (!logins.saving.includes(ticket)) return; logins.saving = logins.saving.filter(t => t !== ticket); logins.win.news(ok ? "Password saved" : "The keyring refused, so the password isn't saved") }
+        function onKept(ticket, ok) { logins.questions = logins.questions.filter(q => Vault.waits(q.ticket)); if (!logins.saving.includes(ticket)) return; logins.saving = logins.saving.filter(t => t !== ticket); logins.win.news(ok ? "Password saved" : "The keyring refused, so the password isn't saved") }
     }
 
     Pop {
@@ -177,7 +182,7 @@ Rectangle {
         RowLayout {
             spacing: bar.slim ? 6 : 10
             Layout.fillWidth: bar.slim
-            Field { id: name; visible: !(logins.question?.update ?? true); placeholderText: "User name"; Layout.fillWidth: bar.slim; Layout.minimumWidth: 80; Layout.preferredWidth: 210; onAccepted: logins.answer(true) }
+            Field { id: name; visible: !(logins.question?.update ?? true); placeholderText: "User name"; Layout.fillWidth: bar.slim; Layout.minimumWidth: 80; Layout.preferredWidth: 210; onTextEdited: logins.names[logins.question.ticket] = text; onAccepted: logins.answer(true) }
             Txt { visible: !name.visible; text: logins.question?.user ?? ""; color: Cfg.text2; Layout.fillWidth: bar.slim; Layout.maximumWidth: 210 }
             Btn { visible: !(logins.question?.made ?? false); text: "Never here"; onClicked: { Cfg.set("neverSave", (Cfg.v.neverSave + " " + logins.question.host).trim()); logins.answer(false) } }
             Btn { text: logins.question?.made ? "Throw it away" : "Not now"; onClicked: logins.answer(false) }

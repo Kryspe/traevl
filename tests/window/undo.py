@@ -16,7 +16,7 @@ try:
     # close the others. One that was closed before on purpose stays closed
     r.key("ctrl+t"); addr(r, base + "/a"); r.key("ctrl+w", 0.6)
     for n in ("one", "two"): r.key("ctrl+t"); addr(r, f"{base}/{n}"); r.click(600, 300); r.type("mine")
-    r.click(100, 111, button=3, pause=0.5); r.shot("3-menu"); r.click(200, 390, pause=1.5); r.shot("3-asked"); time.sleep(2); ok("one question for both", urls() == ["/print", "/one", "/two"], urls())
+    r.click(100, 111, button=3, pause=0.5); r.shot("3-menu"); r.click(200, 430, pause=1.5); r.shot("3-asked"); time.sleep(2); ok("one question for both", urls() == ["/print", "/one", "/two"], urls())
     r.click(877, 762, pause=3); r.shot("3-closed"); ok("and one answer", urls() == ["/print"], urls())
     r.click(785, 762, pause=2.5); r.shot("3-back"); ok("Undo brings back those two", urls() == ["/print", "/one", "/two"], urls())
     done(r)

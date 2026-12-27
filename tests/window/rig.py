@@ -90,7 +90,12 @@ class Rig:
         xtest.fake_input(self.x, X.MotionNotify, x=x, y=y); self.x.sync(); time.sleep(0.08)
         xtest.fake_input(self.x, X.ButtonPress, button); xtest.fake_input(self.x, X.ButtonRelease, button); self.x.sync(); time.sleep(pause)
     def move(self, x, y, pause=0.2): xtest.fake_input(self.x, X.MotionNotify, x=x, y=y); self.x.sync(); time.sleep(pause)
+    def back(self):
+        """Nobody manages the windows here: when a dialog of another program closes, the keys go nowhere."""
+        now = self.x.get_input_focus().focus; root = self.x.screen().root
+        if isinstance(now, int) or now.id == root.id: root.query_tree().children[0].set_input_focus(X.RevertToParent, X.CurrentTime); self.x.sync()
     def key(self, combo, pause=0.35):
+        self.back()
         names = {"ctrl": "Control_L", "shift": "Shift_L", "alt": "Alt_L", "enter": "Return", "esc": "Escape", "tab": "Tab", "down": "Down", "up": "Up", "left": "Left", "right": "Right",
                  "home": "Home", "end": "End", "pageup": "Prior", "pagedown": "Next", "backspace": "BackSpace", "delete": "Delete"}
         syms = [XK.string_to_keysym(names.get(k.lower()) or (k.upper() if k[0] in "fF" and k[1:].isdigit() else k)) for k in combo.split("+")]
