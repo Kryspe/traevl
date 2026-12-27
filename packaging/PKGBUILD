@@ -1,0 +1,27 @@
+# For Arch Linux. Run `makepkg -si` in this folder.
+pkgname=browser
+pkgver=0.2.0
+pkgrel=1
+pkgdesc="Light web browser with ad blocking and your own AI (working title)"
+arch=(x86_64)
+license=(custom)
+depends=(qt6-webengine qt6-declarative curl util-linux xdg-utils sqlite)
+makedepends=(rust lld)
+optdepends=('libsecret: keep passwords and AI keys in the system keyring'
+            'ollama: answers from this computer'
+            'libnotify: notifications of sites'
+            'geoclue: your location, for sites you allow it to'
+            'libarchive: protected video')
+options=(!lto)
+
+build() {
+    cd "$startdir/.."
+    CARGO_TARGET_DIR="$srcdir/target" cargo build --release --locked
+}
+
+package() {
+    install -Dm755 "$srcdir/target/release/browser" "$pkgdir/usr/bin/browser"
+    install -Dm644 "$startdir/browser.desktop" "$pkgdir/usr/share/applications/browser.desktop"
+    install -Dm644 "$startdir/browser.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/browser.svg"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/browser" "$startdir"/../assets/licenses/*
+}

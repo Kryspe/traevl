@@ -1,0 +1,16 @@
+[Desktop Entry]
+Type=Application
+Name=Browser
+GenericName=Web browser
+Comment=Browse the web and ask your own AI about pages
+Exec=browser %u
+Icon=browser
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupWMClass=browser
+Actions=private;
+
+[Desktop Action private]
+Name=New private window
+Exec=browser --private

@@ -1,0 +1,8 @@
+/target
+/before-*/
+/python-prototype-*/
+*.pre-*
+__pycache__/
+*.pyc
+.qmlls.ini
+/research/
