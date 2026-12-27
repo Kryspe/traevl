@@ -1,6 +1,10 @@
 import Observation
+import OSLog
 import UIKit
 import WebKit
+
+/// For finding out what went wrong. Never says what somebody opened.
+private let log = Logger(subsystem: "io.github.kryspe.traevl", category: "app")
 
 @MainActor @Observable final class Tab: NSObject, Identifiable, WKWebExtensionTab {
     let id = UUID()
@@ -110,14 +114,16 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         let view = WKWebView(frame: .zero, configuration: c)
         // with the lists turned off it would never be blocked, so after such a start the next one doesn't wait long
         let store = UserDefaults.standard, wait: Double = store.bool(forKey: "unblocked") ? 3 : store.bool(forKey: "blocked before") ? 8 : 40
-        let end = Date.now.addingTimeInterval(wait)
+        let from = Date.now, end = from.addingTimeInterval(wait)
         var blocked = false
         while !blocked, Date.now < end {
             check.asked = []
             view.loadHTMLString("<script src='/adasync.js'></script><script src='/plain.js'></script>", baseURL: URL(string: "traevl-check://x/"))
             repeat { try? await Task.sleep(for: .milliseconds(80)) } while !check.asked.contains("/plain.js") && Date.now < end
             blocked = check.asked == ["/plain.js"]
+            if !blocked { try? await Task.sleep(for: .milliseconds(200)) }
         }
+        log.notice("rules in force: \(blocked), after \(Date.now.timeIntervalSince(from)) s, last asked for \(check.asked.sorted().joined(separator: " "), privacy: .public)")
         store.set(!blocked, forKey: "unblocked")
         if blocked { store.set(true, forKey: "blocked before") }
     }
@@ -297,6 +303,7 @@ extension Web: WKNavigationDelegate {
         let e = error as NSError
         // called off, or it turned into a download
         if e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled || e.domain == "WebKitErrorDomain" && [102, 204].contains(e.code) { return }
+        log.notice("a page didn't load: \(e.domain, privacy: .public) \(e.code)")
         guard let tab = tab(of: view) else { return }
         if let at = e.userInfo[NSURLErrorFailingURLStringErrorKey] as? String { tab.url = at }
         tab.progress = 1

@@ -40,9 +40,12 @@ final class AppUITests: XCTestCase {
         try go("127.0.0.1:\(site.port)/")
         try see("Why ponds freeze from the top", 60); try see("script: loaded")
         print("FIRST PAGE after \(Int(Date.now.timeIntervalSince(from))) s, asked for \(site.asked)")
-        try see("ad: blocked")
-        XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for")
         shot("page")
+        if site.asked.contains(where: { $0.hasPrefix("/adasync") }) {      // how long would it have taken?
+            while !app.staticTexts["ad: blocked"].exists, Date.now.timeIntervalSince(from) < 240 { try tap("Menu"); try tap("Load again"); try await Task.sleep(for: .seconds(4)) }
+            print("BLOCKING after \(Int(Date.now.timeIntervalSince(from))) s: \(app.staticTexts["ad: blocked"].exists)")
+        }
+        XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for")
 
         try await Task.sleep(for: .seconds(2))
         app.terminate(); site.forget()
@@ -73,7 +76,7 @@ final class AppUITests: XCTestCase {
         try tap("Menu"); try tap("Ads and trackers"); try await Task.sleep(for: .seconds(4)); shot("blocker")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         try await Task.sleep(for: .seconds(1))
-        try go("http://127.0.0.1:9/"); try see("refused the connection"); shot("error")
+        try go("http://127.0.0.1:4711/"); try see("refused the connection"); shot("error")
         // behind the message the page from before is still there
         try tap("Back"); try see("Why ponds freeze"); try bar("127.0.0.1")
     }

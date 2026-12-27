@@ -47,7 +47,10 @@ jobs:
       - name: Use the app in the simulator
         run: |
           set -o pipefail
-          xcodebuild -project ios/Traevl.xcodeproj -scheme Traevl -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/simulator" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/ios.xcresult" test 2>&1 | grep -E 'error:|warning: .*ios/App|BLOCKING|AFTER A RESTART|Test Case|\*\* TEST' 
+          xcodebuild -project ios/Traevl.xcodeproj -scheme Traevl -configuration Debug -destination "platform=iOS Simulator,id=$DEVICE" -derivedDataPath "$RUNNER_TEMP/simulator" -parallel-testing-enabled NO -resultBundlePath "$RUNNER_TEMP/ios.xcresult" test 2>&1 | grep -E 'error:|warning: .*ios/App|BLOCKING|FIRST PAGE|AFTER A RESTART|Test Case|\*\* TEST' 
+      - name: What the app and its engine wrote down
+        if: always()
+        run: xcrun simctl spawn "$DEVICE" log show --last 25m --style compact --predicate 'subsystem == "io.github.kryspe.traevl" OR (process == "Traevl" AND subsystem == "com.apple.WebKit" AND category == "Extensions")' | cut -c1-260 | tail -80
       - name: Pictures
         if: always()
         run: |
