@@ -38,8 +38,8 @@ try:
     ok("Undo of a bookmark keeps those made in the other window", had == ["/1"] and len(between) == 1 and between != had and sorted(now) == sorted(had + between), (had, between, now))
     # history: Undo in one window doesn't bring back what the other has deleted
     seen = lambda: {h["url"].replace(base, "") for h in json.loads((data / "history.json").read_text())}
-    look(0); r.key("ctrl+t", 0.4); addr(r, base + "/2"); r.key("ctrl+w", 0.6)
-    look(0); r.key("ctrl+h", 0.8); r.type("Page 2"); time.sleep(0.6); r.move(700, 200); r.shot("4-history"); look(1); r.key("ctrl+h", 0.8); r.type("Page 5"); time.sleep(0.6); had = seen()
+    look(0); r.key("ctrl+t", 0.4); addr(r, base + "/2"); r.key("ctrl+w", 0.6)     # searched with a slash: the port can hold any digit
+    look(0); r.key("ctrl+h", 0.8); r.type("/2"); time.sleep(0.6); r.move(700, 200); r.shot("4-history"); look(1); r.key("ctrl+h", 0.8); r.type("/5"); time.sleep(0.6); had = seen()
     look(0); r.click(*GONE, pause=0.8); r.shot("4-gone"); look(1); r.click(*GONE, pause=0.8); between = seen(); look(0); r.click(*UNDO, pause=0.8); now = seen(); r.key("esc"); look(1); r.key("esc")
     ok("Undo brings back only what was deleted there", {"/2", "/5"} <= had and not {"/2", "/5"} & between and "/2" in now and "/5" not in now, (had, between, now))
     shut = lambda: [c["url"].replace(base, "") for c in json.loads((data / "closed.json").read_text())]; ok("and the closed tab with it", r.wait(lambda: "/2" in shut(), 5), shut())
