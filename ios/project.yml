@@ -1,0 +1,59 @@
+name: Traevl
+options:
+  deploymentTarget: { iOS: '18.6' }   # uBlock Origin Lite needs it
+  bundleIdPrefix: io.github.kryspe
+settings:
+  SWIFT_VERSION: '5.0'
+  SUPPORTS_MACCATALYST: NO
+  'ONLY_ACTIVE_ARCH[sdk=iphonesimulator*]': YES
+targets:
+  Traevl:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - path: Generated/ublock
+        type: folder
+        buildPhase: resources
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: io.github.kryspe.traevl
+      MARKETING_VERSION: '0.1.0'
+      CURRENT_PROJECT_VERSION: '1'
+      TARGETED_DEVICE_FAMILY: '1,2'
+      ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    info:
+      path: Generated/Info.plist
+      properties:
+        CFBundleDisplayName: Trævl
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: { UIColorName: Ground }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        # http pages, and an AI server in the same network. Everything else of the app itself has to be encrypted
+        NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true, NSAllowsLocalNetworking: true }
+        # downloaded files are in the Files app
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+        ITSAppUsesNonExemptEncryption: false
+        NSCameraUsageDescription: A site you allow can use the camera.
+        NSMicrophoneUsageDescription: A site you allow can use the microphone.
+        NSLocationWhenInUseUsageDescription: A site you allow can know where you are.
+        NSPhotoLibraryAddUsageDescription: Pictures that you save go to Photos.
+        NSLocalNetworkUsageDescription: To open devices in your network and an AI server you run there.
+  TraevlTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    settings: { GENERATE_INFOPLIST_FILE: YES }
+    dependencies: [{ target: Traevl }]
+  TraevlUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [UITests]
+    settings: { GENERATE_INFOPLIST_FILE: YES }
+    dependencies: [{ target: Traevl }]
+schemes:
+  Traevl:
+    build: { targets: { Traevl: all } }
+    test: { targets: [TraevlTests, TraevlUITests], config: Debug }
