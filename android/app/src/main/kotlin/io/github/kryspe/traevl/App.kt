@@ -58,7 +58,7 @@ import org.mozilla.geckoview.GeckoView
             panel == "service" -> panel = "settings"
             panel.isNotEmpty() -> panel = ""
             tab?.full == true -> tab.session?.exitFullScreen()
-            else -> tab?.session?.goBack()
+            else -> tab?.let(Web::back)
         }
     }
     Box(Modifier.fillMaxSize().background(c.bg)) {
@@ -67,6 +67,7 @@ import org.mozilla.geckoview.GeckoView
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 val session = tab?.session
                 if (tab != null && !tab.home && session != null) Page(session, Modifier.fillMaxSize())
+                else if (tab != null && !tab.home) { if (Web.ready) Stopped(tab) }
                 else if (Web.ready) Home(tab) { panel = "address" }
                 if (Web.bare && tab?.home == false) Words("Ads aren't blocked: uBlock Origin didn't start.", Modifier.align(Alignment.TopCenter).fillMaxWidth().background(c.raised).padding(12.dp), 14)
             }
@@ -101,6 +102,12 @@ import org.mozilla.geckoview.GeckoView
         update = { view -> if (view.session != session) { view.releaseSession(); view.coverUntilFirstPaint(ground.toArgb()); view.setSession(session) } }, onRelease = { it.releaseSession() })
 }
 
+@Composable private fun Stopped(tab: Tab) = Column(Modifier.fillMaxSize().padding(28.dp), Arrangement.Center, Alignment.CenterHorizontally) {
+    Words("The page stopped", size = 20, bold = true)
+    Spacer(Modifier.height(18.dp))
+    Push("Load again", strong = true) { Web.select(tab) }
+}
+
 @Composable private fun Home(tab: Tab?, address: () -> Unit) = Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), horizontalAlignment = Alignment.CenterHorizontally) {
     Spacer(Modifier.height(72.dp))
     Image(painterResource(R.drawable.knot), null, Modifier.size(150.dp))
@@ -114,12 +121,12 @@ import org.mozilla.geckoview.GeckoView
 @Composable private fun Bar(tab: Tab?, address: () -> Unit, tabs: () -> Unit, menu: () -> Unit) = Column(Modifier.background(c.surface).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
     Box(Modifier.fillMaxWidth().height(2.dp)) { if (tab != null && tab.progress < 100) Box(Modifier.fillMaxWidth(tab.progress / 100f).fillMaxHeight().background(c.accent)) }
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(Icons.back, "Back", on = tab?.back == true) { tab?.session?.goBack() }
+        IconButton(Icons.back, "Back", on = tab?.back == true) { tab?.let(Web::back) }
         Row(Modifier.weight(1f).height(44.dp).clip(RoundedCornerShape(14.dp)).background(c.raised).clickable(onClickLabel = "Change the address", role = Role.Button, onClick = address).padding(horizontal = 14.dp), Arrangement.Center, Alignment.CenterVertically) {
             if (tab?.priv == true) { androidx.compose.material3.Icon(Icons.mask, "Private", Modifier.size(18.dp), tint = c.accent); Spacer(Modifier.width(8.dp)) }
-            val open = tab != null && !tab.home && !tab.secure && tab.progress == 100 && tab.url.startsWith("http:")
+            val open = tab != null && !tab.home && tab.url.startsWith("http:")
             if (open) Words("Not secure  ", size = 14, color = c.bad)
-            Words(if (tab == null || tab.home) "Search or address" else Address.shown(tab.url).ifEmpty { tab.title }, size = 16, color = if (tab == null || tab.home) c.faint else c.text, lines = 1)
+            Words(if (tab == null || tab.home) "Search or address" else Address.shown(tab.url), size = 16, color = if (tab == null || tab.home) c.faint else c.text, lines = 1)
         }
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = tabs).semantics { contentDescription = "Tabs: ${Web.tabs.size}" }, Alignment.Center) {
             Box(Modifier.size(24.dp).clip(RoundedCornerShape(7.dp)).background(c.text).padding(2.dp).clip(RoundedCornerShape(5.dp)).background(c.surface), Alignment.Center) { Words("${Web.tabs.size.coerceAtMost(99)}", size = 12, bold = true) }
@@ -167,7 +174,7 @@ import org.mozilla.geckoview.GeckoView
     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), Arrangement.SpaceBetween) {
         IconButton(Icons.forward, "Forward", on = tab?.forward == true) { tab?.session?.goForward(); go("") }
         val loading = page && tab!!.progress < 100
-        IconButton(if (loading) Icons.close else Icons.reload, if (loading) "Stop" else "Load again", on = page) { if (loading) tab?.session?.stop() else tab?.session?.reload(); go("") }
+        IconButton(if (loading) Icons.close else Icons.reload, if (loading) "Stop" else "Load again", on = page) { if (loading) tab?.session?.stop() else tab?.let(Web::reload); go("") }
         IconButton(Icons.star, if (marked) "Remove the bookmark" else "Bookmark", on = page, color = if (marked) c.accent else c.text) { Store.mark(tab!!.url, tab.title); host.say(if (marked) "Bookmark removed" else "Bookmarked"); go("") }
         IconButton(Icons.share, "Share", on = page) { host.share(tab!!.url); go("") }
         IconButton(Icons.plus, "New tab") { Web.open(""); go("") }

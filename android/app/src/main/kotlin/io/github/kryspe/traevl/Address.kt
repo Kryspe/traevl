@@ -29,9 +29,10 @@ object Address {
 
     fun host(url: String) = Regex("""^\w+://(?:[^/?#]*@)?(\[[^]]*]|[^/:?#]*)""").find(url)?.groupValues?.get(1)?.lowercase() ?: ""
 
-    /** What the bar shows. Letters that aren't Latin can look like others, so such names are shown in their plain form. */
+    /** What the bar shows. Letters that aren't Latin can look like others, so such names are shown in their plain form.
+        An address without a name is shown as it is, never as what the page calls itself. */
     fun shown(url: String): String {
-        val host = host(url)
+        val host = host(url).ifEmpty { return url.take(200) }
         val plain = if (host.all { it.code < 128 }) host else runCatching { IDN.toASCII(host) }.getOrDefault(host)
         return plain.removePrefix("www.")
     }

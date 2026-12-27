@@ -30,12 +30,12 @@ import org.mozilla.geckoview.WebResponse
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.concurrent.thread
 
+/** [url] is the address of what is on the screen, not of what is still on its way: otherwise a page could stand under a foreign name. */
 class Tab(val priv: Boolean, url: String, title: String, var saved: String? = null) {
     var session by mutableStateOf<GeckoSession?>(null)
     var url by mutableStateOf(url)
     var title by mutableStateOf(title)
     var progress by mutableIntStateOf(100)
-    var secure by mutableStateOf(false)
     var back by mutableStateOf(false)
     var forward by mutableStateOf(false)
     var desktop by mutableStateOf(false)
@@ -44,7 +44,12 @@ class Tab(val priv: Boolean, url: String, title: String, var saved: String? = nu
     var used = System.currentTimeMillis()
     var port: WebExtension.Port? = null
     var blocker: (() -> Unit)? = null
-    val home get() = url.isEmpty() || url == "about:blank"
+    /** Windows that the page opened in a row, and when the last one was closed. */
+    var windows = 0
+    var closed = 0L
+    /** Copies of files that the page got. */
+    val copies = mutableListOf<java.io.File>()
+    val home get() = url.isEmpty()
 }
 
 /** The engine, its extensions and the tabs. Lives as long as the process. */
@@ -92,7 +97,7 @@ object Web {
             ext?.tabDelegate = object : WebExtension.TabDelegate {
                 override fun onNewTab(source: WebExtension, d: WebExtension.CreateTabDetails): GeckoResult<GeckoSession> {
                     main.post { hidePopup() }
-                    return GeckoResult.fromValue(adopt(Tab(false, d.url ?: "", "uBlock Origin")).session)
+                    return GeckoResult.fromValue(adopt(Tab(false, "about:blank", "uBlock Origin")).session)
                 }
                 override fun onOpenOptionsPage(source: WebExtension) { hidePopup(); showLists() }
             }
@@ -123,11 +128,15 @@ object Web {
     }
     fun go(typed: String) {
         val tab = current ?: return open(typed)
-        tab.url = Address.toUrl(typed, Store.searchUrl)
+        val to = Address.toUrl(typed, Store.searchUrl)
+        tab.session?.let { return it.loadUri(to) }
+        tab.url = to
         tab.saved = null
-        tab.session?.loadUri(tab.url) ?: wake(tab)
-        tab.session?.let { front(it, true) }
+        select(tab)
     }
+    /** A tab whose page has ended gets it back, with its history. */
+    fun reload(tab: Tab) { tab.session?.reload() ?: select(tab) }
+    fun back(tab: Tab) { tab.session?.goBack() ?: select(tab) }
     fun select(tab: Tab) {
         current?.takeIf { it != tab }?.session?.let { front(it, false) }
         current = tab
@@ -142,6 +151,7 @@ object Web {
         val at = tabs.indexOf(tab)
         sleep(tab)
         tabs.remove(tab)
+        tab.copies.forEach { it.deleteRecursively() }
         if (current == tab) { current = null; tabs.getOrNull(at.coerceAtMost(tabs.lastIndex))?.let { select(it) } ?: open("") }
         keep()
     }
@@ -173,10 +183,9 @@ object Web {
         tab.session = s
         s.navigationDelegate = Navigation(tab)
         s.progressDelegate = object : GeckoSession.ProgressDelegate {
-            override fun onPageStart(session: GeckoSession, url: String) { tab.progress = 5; tab.port = null }
+            override fun onPageStart(session: GeckoSession, url: String) { tab.progress = 5 }
             override fun onPageStop(session: GeckoSession, success: Boolean) { tab.progress = 100 }
             override fun onProgressChange(session: GeckoSession, progress: Int) { tab.progress = progress }
-            override fun onSecurityChange(session: GeckoSession, info: GeckoSession.ProgressDelegate.SecurityInformation) { tab.secure = info.isSecure && !info.isException }
             override fun onSessionStateChange(session: GeckoSession, state: GeckoSession.SessionState) { tab.saved = state.toString(); keep() }
         }
         s.contentDelegate = object : GeckoSession.ContentDelegate {
@@ -186,7 +195,7 @@ object Web {
             override fun onExternalResponse(session: GeckoSession, response: WebResponse) = download(response)
             override fun onCrash(session: GeckoSession) = fell()
             override fun onKill(session: GeckoSession) = fell()
-            private fun fell() { sleep(tab); if (current == tab) activity?.say("The page stopped", "Load again") { select(tab) } }
+            private fun fell() = sleep(tab)
             override fun onContextMenu(session: GeckoSession, x: Int, y: Int, e: GeckoSession.ContentDelegate.ContextElement) { activity?.linkMenu(tab, e) }
         }
         s.promptDelegate = Prompts
@@ -209,8 +218,11 @@ object Web {
     }
 
     private class Navigation(val tab: Tab) : GeckoSession.NavigationDelegate {
+        private var arrived = false; private var failed = false
         override fun onLocationChange(session: GeckoSession, url: String?, perms: List<GeckoSession.PermissionDelegate.ContentPermission>, byUser: Boolean) {
-            if (url == null || url.startsWith("data:") || url == "about:blank" && !tab.home) return   // our own page about an error
+            if (url == null || url == "about:blank" && !arrived) return       // every tab begins empty
+            if (failed && url.startsWith("data:")) { failed = false; return }     // our own page about an error
+            arrived = true
             tab.url = url
             if (!tab.priv) Store.visit(url, tab.title)
             keep()
@@ -224,7 +236,7 @@ object Web {
             if (request.hasUserGesture) activity?.offerApp(request.uri)
             return GeckoResult.deny()
         }
-        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> = GeckoResult.fromValue(adopt(Tab(tab.priv, uri, "")).session)
+        override fun onNewSession(session: GeckoSession, uri: String): GeckoResult<GeckoSession> = GeckoResult.fromValue(adopt(Tab(tab.priv, "about:blank", "")).session)
         override fun onLoadError(session: GeckoSession, uri: String?, error: WebRequestError): GeckoResult<String> {
             val why = when (error.code) {
                 WebRequestError.ERROR_UNKNOWN_HOST -> "There is no site with this address. Check it for typing errors."
@@ -234,6 +246,8 @@ object Web {
                 WebRequestError.ERROR_SECURITY_BAD_CERT, WebRequestError.ERROR_SECURITY_SSL -> "The site can't prove that it is what it says, so it wasn't opened. Somebody could be listening."
                 else -> "The page can't be shown (${error.category}/${error.code})."
             }
+            failed = true
+            uri?.let { tab.url = it }
             val dark = Store.look != "Light"
             val html = "<meta name=viewport content='width=device-width'><style>body{font:17px/1.5 sans-serif;margin:22vh 28px;background:${if (dark) "#000" else "#f4fbf9"};color:${if (dark) "#e4fff8" else "#06211c"}}h1{font-size:22px}</style><h1>${Address.shown(uri ?: "").replace("<", "&lt;")}</h1><p>$why"
             return GeckoResult.fromValue("data:text/html;charset=utf-8;base64," + android.util.Base64.encodeToString(html.toByteArray(), android.util.Base64.NO_WRAP))
@@ -284,6 +298,7 @@ object Web {
 
     // private tabs are never written down
     private val keeping = Runnable {
+        if (!ready) return@Runnable      // the tabs from last time aren't here yet, and would be overwritten
         Store.write("tabs.json", JSONArray(tabs.filter { !it.priv && !it.home && it.url.startsWith("http") }.map { JSONObject().put("url", it.url).put("title", it.title).put("state", it.saved ?: "").put("current", it == current) }).toString())
     }
     private fun keep() { main.removeCallbacks(keeping); main.postDelayed(keeping, 700) }

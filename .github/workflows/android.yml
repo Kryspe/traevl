@@ -44,6 +44,7 @@ jobs:
           disk-size: 4096M
           disable-animations: true
           script: |
+            adb shell settings put global hide_error_dialogs 1
             gradle -p android connectedX64DebugAndroidTest --console=plain
             adb install -r android/app/build/outputs/apk/x64/debug/app-x64-debug.apk
             android/restart.sh

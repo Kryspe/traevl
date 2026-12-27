@@ -46,9 +46,14 @@ class MainActivity : ComponentActivity() {
         if (state == null) take(intent)
     }
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); take(intent) }
-    override fun onStart() { super.onStart(); Web.activity = this; Web.current?.session?.let { Web.front(it, true) } }
+    override fun onStart() { super.onStart(); Web.activity = this; Web.current?.let(Web::select) }       // Android may have ended its page meanwhile
     override fun onStop() { super.onStop(); Web.keepNow(); Web.current?.session?.let { Web.front(it, false) } }
-    override fun onDestroy() { if (Web.activity == this) Web.activity = null; super.onDestroy() }
+    override fun onDestroy() {
+        // nobody could answer these any more, and their pages would wait for ever
+        Prompts.end(); chose(emptyList()); permitted?.invoke(false)
+        if (Web.activity == this) Web.activity = null
+        super.onDestroy()
+    }
 
     /** A link or words from another app. */
     private fun take(intent: Intent) {

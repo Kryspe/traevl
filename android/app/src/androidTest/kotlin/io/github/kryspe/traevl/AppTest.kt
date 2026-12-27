@@ -122,7 +122,7 @@ class AppTest {
         see(By.desc("http://192.168.1.10:11434/v1")).text = "http://example.com/v1"
         line("Show its models")
         text("Without encryption")
-        see(By.desc("http://192.168.1.10:11434/v1")).text = "http://127.0.0.1:${site.port}/v1"
+        see(By.text("http://example.com/v1")).text = "http://127.0.0.1:${site.port}/v1"
         see(By.desc("Key, if the server wants one")).text = "a-secret-key"
         line("Show its models")
         line("pond-model")
@@ -140,6 +140,22 @@ class AppTest {
         assertFalse("the key is readable in the settings", "a-secret-key" in kept)
         phone.pressBack()
         tap("Menu"); line("Settings"); text("Search with"); shot("settings")
+    }
+
+    /** What bad pages try. The bar has to tell the truth, and there is always a way out. */
+    @Test fun tricks() {
+        fun bar(name: String) = assertTrue("the bar doesn't say $name", phone.hasObject(By.text(name)))
+        go("127.0.0.1:${site.port}/evil")
+        line("Pretend"); Thread.sleep(2500)      // it leaves for an address that never answers
+        assertTrue("nothing was asked", "/never" in site.asked)
+        text("Give me your password"); bar("127.0.0.1")
+        go("127.0.0.1:${site.port}/evil"); text("Give me your password")
+        line("Pop up"); text("Written by the first page"); Thread.sleep(1500); bar("about:blank")
+        see(By.descStartsWith("Tabs")).click(); line("Evil")
+        line("Again and again")
+        repeat(2) { text("No way out"); see(By.text("127.0.0.1 says")); line("OK"); Thread.sleep(500) }
+        text("No way out"); shot("dialog"); see(By.text(java.util.regex.Pattern.compile("close this tab", java.util.regex.Pattern.CASE_INSENSITIVE))).click()
+        see(By.descStartsWith("Tabs")); assertFalse("the tab is still there", phone.hasObject(By.text("No way out")))
     }
 
     @Test fun fromAnotherApp() {
@@ -169,6 +185,8 @@ private class Site {
         val text = when (path) {
             "/" -> PONDS
             "/two" -> "<title>Second</title><meta name=viewport content='width=device-width'><h1>This is the second page</h1>"
+            "/never" -> { Thread.sleep(60000); "" }
+            "/evil" -> EVIL.replace("PORT", "$port")
             "/secret" -> "<title>Secret</title><meta name=viewport content='width=device-width'><h1>Nobody knows</h1>"
             "/plain.js" -> { type = "text/javascript"; "document.getElementById('plain').textContent = 'script: loaded'" }
             "/adasync.js" -> { type = "text/javascript"; "document.getElementById('ad').textContent = 'ad: shown'" }
@@ -183,6 +201,10 @@ private class Site {
     }
 
     companion object {
+        const val EVIL = """<!doctype html><title>Evil</title><meta name=viewport content="width=device-width"><style>button{font-size:22px;display:block;margin:20px}</style><h1>Give me your password</h1>
+<button onclick="location='http://localhost:PORT/never'">Pretend</button>
+<button onclick="w=open('about:blank');w.document.write('<title>Bank</title><h1>Written by the first page</h1>');w.location='http://localhost:PORT/never'">Pop up</button>
+<button onclick="while(true)alert('No way out')">Again and again</button>"""
         const val CSV = "pond,depth\nupper,3.2\nlower,4.1\n"
         const val PONDS = """<!doctype html><html lang=en><title>Ponds</title><meta name=viewport content="width=device-width"><style>body{font:18px/1.6 serif;margin:24px;background:#f6f4ee;color:#222}h1{font-size:28px;line-height:1.2}</style>
 <h1>Why ponds freeze from the top</h1><p>Most liquids get heavier as they cool. Water does so only down to four degrees Celsius. Below that it grows lighter again.</p>

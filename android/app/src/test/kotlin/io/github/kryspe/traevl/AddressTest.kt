@@ -19,5 +19,6 @@ class AddressTest {
         assertEquals("evil.example", Address.shown("https://bank.example@evil.example/"))
         assertEquals("xn--pple-43d.com", Address.shown("https://www.аpple.com/"))
         assertEquals("a.example", Address.shown("https://www.a.example:8080/x?y#z"))
+        assertEquals("blob:https://evil.example/1", Address.shown("blob:https://evil.example/1"))
     }
 }

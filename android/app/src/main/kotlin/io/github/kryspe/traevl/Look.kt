@@ -2,6 +2,7 @@ package io.github.kryspe.traevl
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
@@ -82,19 +83,19 @@ object Icons {
     Box(modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp)).background(if (strong) c.accent else c.raised).clickable(enabled = on, role = Role.Button, onClick = click).padding(horizontal = 18.dp, vertical = 12.dp).alpha(if (on) 1f else 0.5f), Alignment.Center) { Words(text, color = if (strong) c.onAccent else c.text, bold = strong) }
 
 /** A line in a list: an icon, a name, a smaller line under it and something at the end. */
-@Composable fun Line(name: String, under: String = "", image: ImageVector? = null, end: @Composable () -> Unit = {}, on: Boolean = true, click: () -> Unit) =
-    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).clickable(enabled = on, role = Role.Button, onClick = click).padding(horizontal = 20.dp, vertical = 8.dp).alpha(if (on) 1f else 0.4f), verticalAlignment = Alignment.CenterVertically) {
+@Composable fun Line(name: String, under: String = "", image: ImageVector? = null, end: @Composable () -> Unit = {}, on: Boolean = true, toggled: Boolean? = null, click: () -> Unit) =
+    Row(Modifier.fillMaxWidth().heightIn(min = 54.dp).then(if (toggled == null) Modifier.clickable(enabled = on, role = Role.Button, onClick = click) else Modifier.toggleable(toggled, role = Role.Switch) { click() }).padding(horizontal = 20.dp, vertical = 8.dp).alpha(if (on) 1f else 0.4f), verticalAlignment = Alignment.CenterVertically) {
         if (image != null) { Icon(image, null, Modifier.size(21.dp), tint = c.accent); Spacer(Modifier.width(18.dp)) }
         Column(Modifier.weight(1f)) { Words(name, lines = 2); if (under.isNotEmpty()) Words(under, size = 13, color = c.faint, lines = 2) }
         end()
     }
 @Composable fun Toggle(name: String, under: String, on: Boolean, change: (Boolean) -> Unit) = Line(name, under, end = {
     Switch(on, null, colors = SwitchDefaults.colors(checkedTrackColor = c.accent, checkedThumbColor = c.onAccent, uncheckedTrackColor = c.raised, uncheckedThumbColor = c.faint, uncheckedBorderColor = c.faint))
-}) { change(!on) }
+}, toggled = on) { change(!on) }
 @Composable fun Title(text: String) = Words(text, Modifier.padding(start = 20.dp, end = 20.dp, top = 22.dp, bottom = 6.dp), 14, c.accent, true)
 
 @Composable fun Field(value: String, change: (String) -> Unit, hint: String, modifier: Modifier = Modifier, options: KeyboardOptions = KeyboardOptions.Default, actions: KeyboardActions = KeyboardActions.Default, secret: Boolean = false, lines: Int = 1) =
-    BasicTextField(value, change, modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(c.raised).padding(horizontal = 16.dp, vertical = 13.dp).semantics { contentDescription = hint },
+    BasicTextField(value, change, modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp)).background(c.raised).padding(horizontal = 16.dp, vertical = 13.dp).semantics { if (value.isEmpty()) contentDescription = hint },       // it would hide what was written from a screen reader
         textStyle = TextStyle(c.text, 16.sp), cursorBrush = SolidColor(c.accent), singleLine = lines == 1, maxLines = lines, keyboardOptions = options, keyboardActions = actions,
         visualTransformation = if (secret) androidx.compose.ui.text.input.PasswordVisualTransformation() else androidx.compose.ui.text.input.VisualTransformation.None,
         decorationBox = { inner -> Box { if (value.isEmpty()) Words(hint, color = c.faint, lines = 1); inner() } })
