@@ -28,22 +28,30 @@ final class AppUITests: XCTestCase {
         field.tap(); field.typeText(address + "\n")
     }
 
-    @MainActor func testEveryday() async throws {
+    /// Runs first, so this is the first start of the app: the rules of the blocker are made then, and the page waits for them.
+    @MainActor func testAds() async throws {
         XCTAssertTrue(app.buttons["address"].waitForExistence(timeout: 60))
         shot("home")
+        let from = Date.now
         try go("127.0.0.1:\(site.port)/")
         try see("Why ponds freeze from the top", 60); try see("script: loaded")
-        // the page waited for the rules of the blocker, which are made once at the first start
-        try see("ad: blocked", 60)
+        print("FIRST PAGE after \(Int(Date.now.timeIntervalSince(from))) s, asked for \(site.asked)")
+        try see("ad: blocked")
         XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for")
         shot("page")
 
-        // from now on it has to block from the first page after a start
         try await Task.sleep(for: .seconds(2))
-        app.terminate(); site.forget(); app.launch()
-        try see("Why ponds freeze from the top", 60); try see("ad: blocked")
+        app.terminate(); site.forget()
+        let again = Date.now
+        app.launch()
+        try see("Why ponds freeze from the top", 60)
+        print("AFTER A RESTART the page came in \(Int(Date.now.timeIntervalSince(again))) s, asked for \(site.asked)")
+        try see("ad: blocked")
         XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for after a restart")
+    }
 
+    @MainActor func testEveryday() async throws {
+        try go("127.0.0.1:\(site.port)/"); try see("Why ponds freeze from the top", 60)
         app.links["The second page"].tap(); try see("This is the second page")
         try tap("Back"); try see("Why ponds freeze")
         try tap("Menu"); shot("menu"); try tap("Bookmark"); try see("Bookmarked")

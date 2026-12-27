@@ -94,8 +94,8 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         }
     }
 
-    /// Waits until the rules are in force. The engine doesn't say when, so a page of our own asks for a script that the lists
-    /// block. Its address is a made-up one that ends in this app: while the script is still asked for, nothing is blocked yet.
+    /// Waits until the rules are in force. The engine doesn't say when, so a page of our own asks for two scripts, one that the
+    /// lists block and a harmless one. The addresses are made up and end in this app: when only the harmless one arrives, it blocks.
     private func rules() async {
         let c = WKWebViewConfiguration(), check = Check()
         c.websiteDataStore = .nonPersistent()
@@ -103,22 +103,22 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         c.setURLSchemeHandler(check, forURLScheme: "traevl-check")
         let view = WKWebView(frame: .zero, configuration: c)
         // with the lists turned off it would never be blocked, so after such a start the next one doesn't wait long
-        let store = UserDefaults.standard, wait: Double = store.bool(forKey: "unblocked") ? 1 : store.bool(forKey: "blocked before") ? 8 : 40
+        let store = UserDefaults.standard, wait: Double = store.bool(forKey: "unblocked") ? 3 : store.bool(forKey: "blocked before") ? 8 : 40
         let end = Date.now.addingTimeInterval(wait)
         var blocked = false
         while !blocked, Date.now < end {
-            check.asked = false
-            view.loadHTMLString("<script src='traevl-check://x/adasync.js'></script>", baseURL: URL(string: "traevl-check://x/"))
-            repeat { try? await Task.sleep(for: .milliseconds(60)) } while view.isLoading && Date.now < end
-            blocked = !check.asked && !view.isLoading
+            check.asked = []
+            view.loadHTMLString("<script src='/adasync.js'></script><script src='/plain.js'></script>", baseURL: URL(string: "traevl-check://x/"))
+            repeat { try? await Task.sleep(for: .milliseconds(80)) } while !check.asked.contains("/plain.js") && Date.now < end
+            blocked = check.asked == ["/plain.js"]
         }
         store.set(!blocked, forKey: "unblocked")
         if blocked { store.set(true, forKey: "blocked before") }
     }
     private final class Check: NSObject, WKURLSchemeHandler {
-        var asked = false
+        var asked: Set<String> = []
         func webView(_ view: WKWebView, start task: any WKURLSchemeTask) {
-            asked = true
+            asked.insert(task.request.url!.path())
             task.didReceive(URLResponse(url: task.request.url!, mimeType: "text/javascript", expectedContentLength: 0, textEncodingName: nil))
             task.didFinish()
         }
