@@ -45,7 +45,13 @@ class AppTest {
     private fun look(what: BySelector): UiObject2? { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache(); return phone.findObject(what) }
     private fun see(what: BySelector, wait: Long = 15000): UiObject2 {
         val end = SystemClock.uptimeMillis() + wait
-        while (true) { look(what)?.let { return it }; if (SystemClock.uptimeMillis() > end) break; Thread.sleep(150) }
+        while (true) {
+            look(what)?.let { return it }
+            if (SystemClock.uptimeMillis() > end) break
+            // the emulator is slow, and Android puts a box over the app when some other app hangs
+            phone.findObject(By.pkg("android").textEndsWith("isn't responding"))?.let { box -> if (!box.text.startsWith("Trævl")) phone.findObject(By.pkg("android").text("Wait"))?.click() }
+            Thread.sleep(150)
+        }
         shot("missing-${test.methodName}"); pictures?.let { phone.dumpWindowHierarchy(File(it, "missing-${test.methodName}.xml")) }
         throw AssertionError("not on the screen: $what")
     }
