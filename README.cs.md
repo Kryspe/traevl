@@ -137,7 +137,7 @@ Rizikové kroky se poznávají podle slov na tlačítku v devíti jazycích a po
 | Karty, soukromé karty, záložky, historie, hledání na stránce, stahování | ano | ano |
 | Otevírání odkazů z jiných aplikací | ano, jako hlavní prohlížeč | ne, každou takovou aplikaci musí schválit Apple |
 
-Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, čtečka a seznam hesel jsou jen v počítači a mezi zařízeními se nic nesynchronizuje.
+Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, čtečka a seznam hesel jsou jen v počítači a mezi zařízeními se nic nesynchronizuje. Aplikaci v iPhonu chvíli trvá úplně první spuštění, protože si před otevřením první stránky připraví seznamy pro blokování.
 
 ## Co všechno umí
 

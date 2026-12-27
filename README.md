@@ -146,7 +146,7 @@ While a job given here runs, it costs one `claude` and one `node` process, toget
 | Tabs, private tabs, bookmarks, history, find, downloads | yes | yes |
 | Opens links from other apps | yes, as the main browser | no, Apple has to approve every such app |
 
-The address bar is at the bottom, where the thumb is. Agents, split view, the reader and the password list are only on the computer, and nothing is synchronised between your devices.
+The address bar is at the bottom, where the thumb is. Agents, split view, the reader and the password list are only on the computer, and nothing is synchronised between your devices. The iPhone app takes a moment at its very first start, because it prepares the blocking lists before it opens any page.
 
 ## Everything it does
 
