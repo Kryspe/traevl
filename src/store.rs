@@ -1,7 +1,7 @@
 //! Files of the browser, its single running copy, and small favours from the system.
 
 use crate::ai::helper;
-use crate::{spelling, widevine, NAME};
+use crate::{spelling, widevine, NAME, TITLE};
 use cxx_qt::Threading;
 use cxx_qt_lib::{QString, QUrl};
 use data_encoding::HEXLOWER;
@@ -28,7 +28,7 @@ pub mod qobject {
     unsafe extern "C++" {
         include!("cxx-qt-lib/qstring.h");
         type QString = cxx_qt_lib::QString;
-        include!("browser/src/webengine.h");
+        include!("traevl/src/webengine.h");
         #[cxx_name = "engine_version"]
         fn engine() -> QString;
         fn key_name(key: i32, modifiers: i32) -> QString;
@@ -274,7 +274,7 @@ pub fn hand_over(address: &str, tries: u32) -> bool {
     static LOCK: Mutex<Option<fs::File>> = Mutex::new(None);
     let refuse = |why: &str| {
         eprintln!("{NAME}: {why}");
-        let _ = quiet("notify-send").args(["--app-name", NAME, "--", "The browser can't start", why]).status(); // nobody sees the line above after a click in a menu
+        let _ = quiet("notify-send").args(["--app-name", TITLE, "--", "Trævl can't start", why]).status(); // nobody sees the line above after a click in a menu
         true
     };
     let file = data_dir().join("lock");
@@ -641,7 +641,7 @@ impl qobject::Store {
             return; // a page that sends them in a loop
         }
         thread::spawn(move || {
-            let send = |more: &[&str]| helper("timeout").args(["600", "notify-send", "-a", NAME]).args(more).args(["--", &title, &text]).stdin(Stdio::null()).output();
+            let send = |more: &[&str]| helper("timeout").args(["600", "notify-send", "-a", TITLE]).args(more).args(["--", &title, &text]).stdin(Stdio::null()).output();
             let many = waiting >= 5;
             let sent = send(if many { &[] } else { &["--action=default=Open", "--activation-token-fd=2"] });
             WAITING.fetch_sub(1, Ordering::Relaxed);
@@ -697,7 +697,7 @@ impl qobject::Store {
 
     fn about(&self) -> QString {
         QString::from(&json!({
-            "name": NAME, "version": env!("CARGO_PKG_VERSION"), "engine": qobject::engine().to_string(),
+            "name": TITLE, "version": env!("CARGO_PKG_VERSION"), "engine": qobject::engine().to_string(),
         }).to_string())
     }
 
@@ -765,7 +765,7 @@ mod tests {
 
     #[test]
     fn downloads_find_their_place() {
-        let dir = env::temp_dir().join(format!("browser-place-{}", std::process::id()));
+        let dir = env::temp_dir().join(format!("traevl-place-{}", std::process::id()));
         fs::create_dir_all(dir.join("there")).unwrap();
         let part = dir.join(".a.zip.part");
         let put = || fs::write(&part, "x").unwrap();

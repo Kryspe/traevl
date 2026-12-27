@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 // One job of an agent: who does it, what it did and what it waits for. The tabs that belong to it carry its key.
 Item {

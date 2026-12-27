@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 // A button for each other browser on this computer, and one for a file with bookmarks.
 Flow {

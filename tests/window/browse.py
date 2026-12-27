@@ -20,7 +20,7 @@ try:
     r.key("ctrl+shift+y"); r.shot("3-downloads"); r.key("esc")
     r.key("ctrl+f"); r.type("pond"); time.sleep(0.4); r.shot("4-find"); r.key("esc")
     r.key("ctrl+equal"); r.shot("5-zoom"); r.key("ctrl+0")
-    r.key("ctrl+d"); time.sleep(0.5); ok("bookmark stored", "main.localhost" in (r.dir / "data/browser/bookmarks.json").read_text())
+    r.key("ctrl+d"); time.sleep(0.5); ok("bookmark stored", "main.localhost" in (r.dir / "data/traevl/bookmarks.json").read_text())
     addr(r, base + "/cookie"); addr(r, base + "/"); 
     last = [x for x in s.seen if x[2] == "/"][-1]; ok("first-party cookie kept", "own=1" in last[3].get("Cookie", ""))
     ok("third-party cookie dropped", all("Cookie" not in x[3] for x in s.seen if x[2] == "/third"))

@@ -6,3 +6,11 @@ __pycache__/
 *.pyc
 .qmlls.ini
 /research/
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/app/src/main/assets/extensions/ublock/
+/android/local.properties
+/ios/build/
+/ios/*.xcodeproj/
+/ios/Generated/

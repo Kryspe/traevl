@@ -15,7 +15,7 @@ if __name__ == "__main__":
     look = {"welcomed": True, "agentAsk": "never", "sidebarWidth": 260}; r = Rig(32, settings=look); m = two = None
     pixel = lambda x, y: subprocess.run(["import", "-window", "root", "-crop", f"1x1+{x}+{y}", "-depth", "8", "txt:-"], env={**os.environ, "DISPLAY": r.disp}, capture_output=True, text=True).stdout.split("#")[-1][:6]
     try:
-        m = Mcp(r, port); r.start(base + "/"); assert r.wait(lambda: "browser" in m("browsers"), 14); time.sleep(0.8)
+        m = Mcp(r, port); r.start(base + "/"); assert r.wait(lambda: "Trævl" in m("browsers"), 14); time.sleep(0.8)
         got = text(m, "tabs"); ok("the user's tabs aren't an agent's", got.strip() == "[]", got); got = text(m, "snapshot"); ok("nor read", "no tab yet" in got and "own words" not in got, got)
         mine = later(m, "open", url=base + "/shop", job="Looking for a laptop"); r.type("typing goes on "); r.wait(lambda: mine, 12); r.type("and on"); r.shot("1-behind"); got = mine[0]
         ok("a tab opens behind the user", '"title": "Shop"' in got and "Find laptops" in got, got); typed = [urllib.parse.unquote(p) for p in s.paths() if p.startswith("/typed")]; ok("the user stays where they were", pixel(900, 500) == "A00000" and typed[-1:] == ["/typed?typing goes on and on"], (pixel(900, 500), typed[-1:]))
@@ -30,7 +30,7 @@ if __name__ == "__main__":
         plain = tempfile.TemporaryDirectory(); paper = pathlib.Path(plain.name) / "letter.txt"; paper.write_text("hello"); (r.dir / "home/.key").write_text("k"); shop = tabs[0]["id"]
         got = text(m, "upload", tabId=shop, selector="#f", paths=[str(r.dir / "home/.key")]); ok("hidden files stay here", "hidden files" in got, got); text(m, "upload", tabId=shop, selector="#f", paths=[str(paper)]); time.sleep(0.4); ok("a file is handed over", any(p == "/file?letter.txt=hello" for p in s.paths()), s.paths()[-4:])
         text(m, "click", tabId=shop, text="Koupit nyní"); time.sleep(0.3); ok("never means never", hits("/bought") == 1, hits("/bought"))
-        two = Mcp(r, port); assert r.wait(lambda: "browser" in two("browsers"), 8); ok("another agent sees nothing of it", text(two, "tabs").strip() == "[]" and "isn't one of yours" in text(two, "snapshot", tabId=shop)); text(two, "open", url=other + "/next", job="Second job")
+        two = Mcp(r, port); assert r.wait(lambda: "Trævl" in two("browsers"), 8); ok("another agent sees nothing of it", text(two, "tabs").strip() == "[]" and "isn't one of yours" in text(two, "snapshot", tabId=shop)); text(two, "open", url=other + "/next", job="Second job")
         r.shot("2-two"); mine = later(m, "ask_user", question="Which size?", options=["Small", "Large"]); time.sleep(1); r.shot("3-question"); ok("a question waits", not mine)
         r.click(331, 134); ok("an answer comes back", r.wait(lambda: mine, 4) and '"Small"' in mine[0], mine)
         mine = later(m, "ask_user", question="What is the code?"); time.sleep(0.8); r.shot("3-write"); r.click(500, 140); r.type("4 5 6", True); ok("one can write it", r.wait(lambda: mine, 4) and "4 5 6" in mine[0], mine)

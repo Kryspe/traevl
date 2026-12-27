@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 Switch {
     id: s

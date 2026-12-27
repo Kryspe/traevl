@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import browser
+import traevl
 
 // What a job wants to know, and the ways to answer.
 ColumnLayout {

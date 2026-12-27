@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 TextField {
     id: f

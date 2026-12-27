@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import browser
+import traevl
 
 // Above the page: a question of an agent, or a word that the tab in front of the user is an agent's.
 // It belongs to the browser, so no page can draw it, cover it or press its buttons.

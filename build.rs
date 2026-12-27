@@ -13,7 +13,7 @@ fn main() {
         }
     }
     println!("cargo::rerun-if-changed=ui");
-    CxxQtBuilder::new_qml_module(QmlModule::new("browser").qml_files(files))
+    CxxQtBuilder::new_qml_module(QmlModule::new("traevl").qml_files(files))
         .qt_module("WebEngineCore")
         .qt_module("WebEngineQuick")
         .qrc_resources(["assets/icons.ttf", "assets/SourceSans3.ttf"])

@@ -4,7 +4,7 @@
 //! and gets the password of one login after the user has chosen it.
 
 use crate::ai::{find_program, helper};
-use crate::{store::private, NAME};
+use crate::{store::private, NAME, TITLE};
 use cxx_qt::{CxxQtType, Threading};
 use cxx_qt_lib::{QString, QUrl};
 use serde_json::{json, Value};
@@ -271,7 +271,7 @@ fn lookup(host: &str, user: &str) -> Option<Secret> {
 }
 
 fn store(host: &str, user: &str, password: &Secret) -> bool {
-    let label = format!("{NAME}: password for {host}");
+    let label = format!("{TITLE}: password for {host}");
     let Ok(mut tool) = keyring(&["store", "--label", &label], Some((host, user))).stdin(Stdio::piped()).spawn() else { return false };
     let given = tool.stdin.take().is_some_and(|mut input| input.write_all(password.0.as_bytes()).is_ok());
     tool.wait().is_ok_and(|status| status.success()) && given
@@ -689,8 +689,8 @@ mod tests {
 
     #[test]
     fn names_from_the_keyring() {
-        let text = "attribute.application = browser\nattribute.user = \nattribute.host = b.example\nattribute.kind = login\n\
-                    attribute.host = a.example\nattribute.application = browser\nattribute.user = me = you\nattribute.kind = login\n";
+        let text = "attribute.application = traevl\nattribute.user = \nattribute.host = b.example\nattribute.kind = login\n\
+                    attribute.host = a.example\nattribute.application = traevl\nattribute.user = me = you\nattribute.kind = login\n";
         assert_eq!(parse_names(text), [Login::saved("a.example", "me = you"), Login::saved("b.example", "")]);
     }
 

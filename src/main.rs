@@ -1,4 +1,4 @@
-//! A browser with a working title: Chromium through Qt WebEngine, our own interface in ui/, the rest in Rust.
+//! Trævl, a web browser: Chromium through Qt WebEngine, our own interface in ui/, the rest in Rust.
 //!
 //! Run: `browser [--private] [address]`.
 
@@ -16,8 +16,9 @@ mod worker;
 
 use cxx_qt_lib::{QGuiApplication, QQmlApplicationEngine, QString, QUrl};
 
-/// The working title. Change it here, in Cargo.toml and in packaging/ once there is a real name.
-pub const NAME: &str = "browser";
+/// In names of files and folders, and for people.
+pub const NAME: &str = "traevl";
+pub const TITLE: &str = "Trævl";
 
 fn main() {
     // a private window is a program of its own: it shares nothing with the normal one
@@ -31,11 +32,12 @@ fn main() {
     blocker::qobject::start_webengine();
     let mut app = QGuiApplication::new();
     app.pin_mut().set_application_name(&QString::from(NAME));
+    app.pin_mut().set_application_display_name(&QString::from(TITLE));
     QGuiApplication::set_desktop_file_name(&QString::from(NAME));
 
     let mut engine = QQmlApplicationEngine::new();
     engine.pin_mut().on_object_creation_failed(|_, _| std::process::exit(1)).release();
-    engine.pin_mut().load(&QUrl::from("qrc:/qt/qml/browser/Main.qml"));
+    engine.pin_mut().load(&QUrl::from("qrc:/qt/qml/traevl/Main.qml"));
     let code = app.pin_mut().exec();
     drop(engine); // the pages go before the application
     store::settled();

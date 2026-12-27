@@ -14,8 +14,8 @@ P.update({"/": "<title>One</title><body style='margin:0;font:20px sans-serif'><a
           "/v1/models": ("application/json", '{"data":[{"id":"m"}]}'), "/v1/chat/completions": ("text/event-stream", 'data: {"choices":[{"delta":{"content":"fine"}}]}\n\ndata: [DONE]\n\n')})
 last = [{"url": base + f"/old{i}", "title": f"Old {i}"} for i in range(6)]
 r = Rig(89, settings={"welcomed": True, "startWith": "home", "aiService": "custom", "services": {"custom": {"on": True, "url": base + "/v1", "model": "m"}}})
-(r.dir / "data/browser").mkdir(parents=True, exist_ok=True); (r.dir / "data/browser/session.json").write_text(json.dumps(last))
-session = lambda: json.loads((r.dir / "data/browser/session.json").read_text())
+(r.dir / "data/traevl").mkdir(parents=True, exist_ok=True); (r.dir / "data/traevl/session.json").write_text(json.dumps(last))
+session = lambda: json.loads((r.dir / "data/traevl/session.json").read_text())
 def shown():
     """What the address field says, read the way a person copies it."""
     r.key("ctrl+l", 0.1); r.key("ctrl+c", 0.15); text = subprocess.run(["wl-paste", "-n"], env=r.env, capture_output=True, text=True, timeout=5).stdout; r.key("esc", 0.15); return text

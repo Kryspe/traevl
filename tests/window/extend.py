@@ -3,7 +3,7 @@ ext = HOLD / "ext"; ext.mkdir(parents=True, exist_ok=True)
 (ext / "manifest.json").write_text(json.dumps({"manifest_version": 3, "name": "Hello extension", "description": "Adds a word", "version": "1.0", "content_scripts": [{"matches": ["<all_urls>"], "js": ["c.js"]}]}))
 (ext / "c.js").write_text("fetch('/from-extension')")
 s = Site({"/": "<title>T</title><p>x</p>", "/other": "<title>O</title><p>x</p>", "/from-js": "", "/from-extension": "", "/color": ""}); base = f"http://main.localhost:{s.port}"
-r = Rig(61, settings={"welcomed": True, "extensions": [str(ext)]}); d = r.dir / "config/browser/scripts"; d.mkdir()
+r = Rig(61, settings={"welcomed": True, "extensions": [str(ext)]}); d = r.dir / "config/traevl/scripts"; d.mkdir()
 (d / "a.js").write_text(f"// ==UserScript==\n// @match {base}/other*\n// ==/UserScript==\nfetch('/from-js')")
 (d / "b.css").write_text("/* @match http://main.localhost/* */ p { background: rgb(1, 2, 3) }"); (d / "c.js").write_text("fetch('/color?' + getComputedStyle(document.querySelector('p')).backgroundColor.replace(/ /g,''))")
 try:

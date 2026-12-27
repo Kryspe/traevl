@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 // A choice from a list of {value, name}.
 ComboBox {

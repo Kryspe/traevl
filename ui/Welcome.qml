@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // The first start: three choices, all of them already have a sensible answer.
 Rectangle {

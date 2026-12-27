@@ -6,7 +6,7 @@ if __name__ == "__main__":
     base = f"http://main.localhost:{s.port}"; hits = lambda p: s.paths().count(p); r = Rig(34, settings={"welcomed": True, "sidebarWidth": 260}); m = None
     fake = r.dir / "home/.local/bin/claude"; fake.parent.mkdir(parents=True); shutil.copy("fake-claude.py", fake); fake.chmod(0o755); (r.dir / "home/site").write_text(base)
     def jobs():
-        try: return json.loads(next(r.dir.glob("*/browser/jobs.json")).read_text())
+        try: return json.loads(next(r.dir.glob("*/traevl/jobs.json")).read_text())
         except (StopIteration, ValueError): return []
     def says(): return jobs()[0]["talk"][-1]["text"] if jobs() and jobs()[0].get("talk") else ""
     def give(text): r.click(1060, 715); r.type(text, True)
@@ -21,7 +21,7 @@ if __name__ == "__main__":
         ok("it gets this browser and nothing else", args[args.index("--tools") + 1] == "" and "--strict-mcp-config" in args and "--restricted" in args and "open" in names and not {"cookies", "windows", "trusted_text", "reload_extension"} & set(names), names)
         token = (r.dir / "home/.config/browser-mcp/token").read_text().strip(); ok("the token isn't in its command line", token not in " ".join(args))
         give("Ask me for the size"); time.sleep(3.5); r.shot("4-asks"); ok("it asks and waits", ours() and "You said" not in says()); r.click(955, 232); ok("and hears the answer", r.wait(lambda: says() == "You said Small", 8), says())
-        r.click(1244, 662); give("Read mine"); ok("a tab can be handed over", r.wait(lambda: "my own words" in says(), 12), says()); ok("and comes back", r.wait(lambda: any(t["title"] == "Mine" and t["job"] == "" for t in json.loads((r.dir / "data/browser/session.json").read_text())), 6)); time.sleep(0.6); r.shot("5-given")
+        r.click(1244, 662); give("Read mine"); ok("a tab can be handed over", r.wait(lambda: "my own words" in says(), 12), says()); ok("and comes back", r.wait(lambda: any(t["title"] == "Mine" and t["job"] == "" for t in json.loads((r.dir / "data/traevl/session.json").read_text())), 6)); time.sleep(0.6); r.shot("5-given")
         give("This will break"); ok("a failure says why", r.wait(lambda: "limit of your plan" in says(), 12) and jobs()[0]["phase"] == "failed", jobs()[:1]); time.sleep(0.6); r.shot("6-failed")
         give("Go round and round"); r.wait(lambda: hits("/tick") > 3, 14); r.shot("7-round"); r.click(1206, 136, pause=0.8); n = hits("/tick"); time.sleep(1.2); ok("a pause holds it", n > 3 and hits("/tick") == n, (n, hits("/tick"))); r.shot("8-paused")
         r.click(1206, 136); ok("and it goes on after", r.wait(lambda: hits("/tick") > n + 1, 5), hits("/tick")); r.click(1232, 136, pause=0.8); n = hits("/tick"); time.sleep(1); ok("stop ends it", hits("/tick") == n and r.wait(lambda: not ours(), 6), ours()); r.shot("9-stopped")

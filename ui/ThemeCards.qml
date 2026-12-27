@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 // The looks to choose from, each drawn small.
 Flow {

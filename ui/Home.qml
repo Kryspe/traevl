@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // What an empty tab shows. It is our own interface, so it costs no page process.
 Flickable {
@@ -60,7 +60,7 @@ Flickable {
         Flow {
             Layout.fillWidth: true
             spacing: 8
-            Btn { visible: !Cfg.v.welcomed; main: true; glyph: "player-play"; text: "Set up the browser"; onClicked: home.win.place = "welcome" }
+            Btn { visible: !Cfg.v.welcomed; main: true; glyph: "player-play"; text: "Set up Trævl"; onClicked: home.win.place = "welcome" }
             Btn { visible: home.win.lastTabs.length > 0; glyph: "arrow-back-up"; text: home.win.lastTabs.length === 1 ? "Open the tab from last time" : `Open ${home.win.lastTabs.length} tabs from last time`; onClicked: home.win.restore() }
             Btn { visible: home.win.lastTabs.length > 0; quiet: true; glyph: "x"; hint: "Forget the tabs from last time"; onClicked: home.win.forgetLast() }
             Btn { glyph: "sparkles"; text: Cfg.ai ? "Ask AI" : "Connect an AI"; onClicked: Cfg.ai ? home.win.showAsk() : home.win.settings("ai") }

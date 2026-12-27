@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import browser
+import traevl
 
 // Every setting, what it is unless the user changes it, and the look that follows from them.
 Item {
@@ -29,7 +29,7 @@ Item {
 
         aiService: "", services: {}, aiPage: true, aiChars: 0, aiExtra: "", aiPrompts: "Summarise this page\nWhat are the key points?\nExplain this simply" + (/^(en|C)/.test(Qt.locale().name) ? "" : `\nTranslate this page (${Qt.locale().nativeLanguageName})`),
         aiIgpu: false, aiEnter: true, aiWidth: 380, aiFont: 100,
-        agent: true, agentPaused: false, agentEval: true, agentBlocked: "", agentAsk: "never", agentModel: "claude-sonnet-5-6", agentEffort: "medium",
+        agent: true, agentPaused: false, agentEval: true, agentBlocked: "", agentAsk: "risky", agentModel: "claude-sonnet-5-6", agentEffort: "medium",
 
         keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, cacheMb: 200, flags: "",
         openAt: "", userAgent: "", devtools: "right", scripts: true, extensions: [], keys: {}
@@ -189,6 +189,6 @@ Item {
         property: "colorScheme"   // sites see it too
         value: cfg.v.theme === "system" ? Qt.ColorScheme.Unknown : cfg.v.theme === "light" ? Qt.ColorScheme.Light : Qt.ColorScheme.Dark
     }
-    FontLoader { source: "qrc:/qt/qml/browser/assets/SourceSans3.ttf" }
-    FontLoader { source: "qrc:/qt/qml/browser/assets/icons.ttf" }
+    FontLoader { source: "qrc:/qt/qml/traevl/assets/SourceSans3.ttf" }
+    FontLoader { source: "qrc:/qt/qml/traevl/assets/icons.ttf" }
 }

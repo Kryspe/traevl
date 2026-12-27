@@ -6,9 +6,9 @@ s = Site({"/write": "<title>-</title><textarea id=t autofocus spellcheck=true la
           "/plain": "<title>Plain</title><p>short</p>", "/chat": "<title>Chat</title><script>setInterval(() => fetch('/still'), 200)</script>", "/quiet": "<title>Quiet</title><script>setInterval(() => fetch('/frozen'), 200)</script>", "/still": "", "/frozen": ""})
 base = f"http://main.localhost:{s.port}"
 r = Rig(48, online=True, settings={"welcomed": True, "awake": "www.chat.localhost", "freezeAfter": 0}); r.env.update(LC_ALL="", LANG="en_US.UTF-8", LC_TIME="cs_CZ.UTF-8")
-title = lambda i: json.loads((r.dir / "data/browser/session.json").read_text())[i]["title"]
+title = lambda i: json.loads((r.dir / "data/traevl/session.json").read_text())[i]["title"]
 try:
-    r.start(base + "/write"); words = r.dir / "data/browser/dictionaries"
+    r.start(base + "/write"); words = r.dir / "data/traevl/dictionaries"
     ok("the dictionaries of this computer arrive", r.wait(lambda: sorted(f.name for f in words.glob("*")) == ["cs.bdic", "en.bdic"], 40), list(words.glob("*")))
     time.sleep(1); r.click(600, 200); r.type("hello kravva "); time.sleep(1); r.shot("1-wavy"); r.click(400, 90, button=3); time.sleep(0.5); r.shot("1-menu"); r.click(440, 112); time.sleep(2.6)
     ok("a word is corrected", title(0).startswith("hello k") and "kravva" not in title(0), title(0))

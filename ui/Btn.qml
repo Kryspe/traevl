@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 // A button with an icon, a text or both. `hint` is its tooltip and what a screen reader says.
 AbstractButton {

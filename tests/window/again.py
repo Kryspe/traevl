@@ -12,8 +12,8 @@ P.update({f"/seen{i}": "" for i in range(16)}); P.update({"/box": attach, "/yes"
     "/cam": "<title>Camera</title><script>navigator.mediaDevices.getUserMedia({video:true}).then(()=>fetch('/yes'),()=>fetch('/no'))</script>camera"})
 r = Rig(90, settings={"welcomed": True, "tabs": "top", "downloadFolder": str(HOLD / "d90/down")})
 r.env["QTWEBENGINE_CHROMIUM_FLAGS"] = "--use-fake-device-for-media-stream"
-(r.dir / "data/browser").mkdir(parents=True, exist_ok=True)
-tabs = lambda: len(json.loads((r.dir / "data/browser/session.json").read_text()))
+(r.dir / "data/traevl").mkdir(parents=True, exist_ok=True)
+tabs = lambda: len(json.loads((r.dir / "data/traevl/session.json").read_text()))
 red = lambda name: int(subprocess.run(["magick", str(r.dir / f"{name}.png"), "-crop", "900x600+200+110", "+repage", "-fuzz", "6%", "-fill", "white", "+opaque", "#f7768e", "-format", "%[fx:int(w*h*(1-mean))]", "info:"], capture_output=True, text=True).stdout or 0)
 try:
     r.start(base + "/0"); time.sleep(0.8)

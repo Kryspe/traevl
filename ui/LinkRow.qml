@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // A page in a list, with buttons that change and remove it.
 AbstractButton {

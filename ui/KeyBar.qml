@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 // Signing in with a security key: plug it in, touch it, type its PIN or choose the account.
 Rectangle {

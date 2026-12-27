@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // Name, address and folder of one bookmark.
 Popup {

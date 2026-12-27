@@ -1,6 +1,6 @@
 import QtQuick
 import QtWebEngine
-import browser
+import traevl
 
 // One tab. It rests while hidden: first frozen, and after a while its memory is freed.
 WebEngineView {

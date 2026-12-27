@@ -9,7 +9,7 @@ s = Site({**{f"/{n}": f"<title>{n.upper()}</title><body style='background:#ace'>
           "/dirty": "<title>Dirty</title><textarea id=t style='width:900px;height:500px'></textarea><script>onbeforeunload = e => { if (t.value) e.preventDefault() }</script>"})
 base = f"http://main.localhost:{s.port}"; r = Rig(53, settings={"welcomed": True, "downloadFolder": str(HOLD / "d53/down")})
 asked = lambda what: [p.split("?")[1] for p in s.paths() if p.startswith(what + "?")]
-session = lambda: json.loads((r.dir / "data/browser/session.json").read_text())
+session = lambda: json.loads((r.dir / "data/traevl/session.json").read_text())
 pic = lambda name, x, y: subprocess.run(["convert", str(r.dir / f"{name}.png"), "-format", f"%[pixel:p{{{x},{y}}}]", "info:"], capture_output=True, text=True).stdout
 try:
     r.start(base + "/a"); time.sleep(0.6); r.key("ctrl+t"); addr(r, base + "/b"); r.key("ctrl+alt+s", 1); r.shot("1-split")
@@ -31,6 +31,6 @@ try:
     r.key("ctrl+comma"); r.type("keep sites"); time.sleep(0.4); r.click(1236, 211); time.sleep(0.5); r.shot("3-changed"); before = {p for p, a in r.mine() if a.startswith(BROWSER)}
     r.click(1200, 140); time.sleep(1.4); r.shot("3-asked"); still = {p for p, a in r.mine() if a.startswith(BROWSER) or "kill -0" in a}; ok("a restart asks first and starts nothing yet", still == before, (before, still))
     r.click(890, 755, pause=0.5); there = r.wait(lambda: r.browser.poll() is not None and {p for p, a in r.mine() if a.startswith(BROWSER)} - before, 8); time.sleep(3); r.shot("3-again"); now = [a for p, a in r.mine() if a.startswith(BROWSER) or "kill -0" in a]; ok("after one yes it is there again, once", there and len(now) == 1 and r.browser.poll() is not None, now)
-    sides = [t.get("side") for t in session()]; ok("the pair is kept", sorted(filter(None, sides)) == ["left", "right"], sides); r.x.screen().root.query_tree().children[0].set_input_focus(X.RevertToParent, X.CurrentTime); r.key("ctrl+shift+y", 0.8); r.shot("4-downloads"); row = r.x.screen().root.get_image(388, 220, 50, 18, X.ZPixmap, 0xffffffff).data; ok("earlier downloads are still listed", sum(v > 200 for v in row[1::4]) > 40 and "box.zip" in (r.dir / "data/browser/downloads.json").read_text(), sum(v > 200 for v in row[1::4]))
+    sides = [t.get("side") for t in session()]; ok("the pair is kept", sorted(filter(None, sides)) == ["left", "right"], sides); r.x.screen().root.query_tree().children[0].set_input_focus(X.RevertToParent, X.CurrentTime); r.key("ctrl+shift+y", 0.8); r.shot("4-downloads"); row = r.x.screen().root.get_image(388, 220, 50, 18, X.ZPixmap, 0xffffffff).data; ok("earlier downloads are still listed", sum(v > 200 for v in row[1::4]) > 40 and "box.zip" in (r.dir / "data/traevl/downloads.json").read_text(), sum(v > 200 for v in row[1::4]))
     r.key("esc"); r.key("ctrl+q", 2); done(r)
 finally: r.stop()

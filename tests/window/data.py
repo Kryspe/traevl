@@ -9,7 +9,7 @@ def slow(h, b):
     except OSError: pass
 s = Site({"/": "<title>Front</title>f", "/in": setc, "/a": "<title>Page A</title>a", "/b": "<title>Page B</title>b", "/nobody-saw-this": "<title>US</title><p>us", "/quiet": "<title>Quiet</title>q", "/slow": slow}); base = f"http://main.localhost:{s.port}"
 def quit(): r.key("ctrl+q"); r.wait(lambda: r.browser.poll() is not None, 6)
-data = r.dir / "data/browser"; OUT, YES = (713, 228), (957, 755)     # the button in the settings, the one in the message
+data = r.dir / "data/traevl"; OUT, YES = (713, 228), (957, 755)     # the button in the settings, the one in the message
 def grep(word): return [str(p.relative_to(r.dir)) for top in ("data", "config", "cache") for p in (r.dir / top).rglob("*") if p.is_file() and word.encode() in p.read_bytes()]
 try:
     r.start(); addr(r, base + "/in"); r.key("ctrl+t"); addr(r, base + "/a"); r.key("ctrl+t"); addr(r, base + "/b"); time.sleep(1); quit()
@@ -37,7 +37,7 @@ try:
     r.key("ctrl+comma", 0.6); r.type("delete browsing"); time.sleep(0.6); r.click(*OUT); time.sleep(0.8); before = len(s.seen); r.click(*YES, pause=0.5); r.wait(lambda: r.browser.poll() is not None, 8); time.sleep(3); r.shot("6-new"); again = [p for p, a in r.mine() if a.startswith(BROWSER)]
     first = [x[3].get("Cookie", "") for x in s.seen[before:] if x[2] == "/"][:1]     # later ones are signed in again by the tab that comes back
     r.x.screen().root.query_tree().children[0].set_input_focus(X.RevertToParent, X.CurrentTime); ok("a real one signs out and starts again", len(again) == 1 and first == [""], (again, first)); r.key("ctrl+q", 2)
-    (r.dir / "config/browser/settings.json").write_text("{broken"); r.start(); r.shot("6-damaged"); ok("survives a damaged settings file", r.browser.poll() is None and (r.dir / "config/browser/settings.damaged").exists()); quit()
+    (r.dir / "config/traevl/settings.json").write_text("{broken"); r.start(); r.shot("6-damaged"); ok("survives a damaged settings file", r.browser.poll() is None and (r.dir / "config/traevl/settings.damaged").exists()); quit()
     r.settings({"welcomed": True, "sidebarWidth": "wide", "services": None, "theme": 5}); r.start(); r.shot("7-odd"); ok("survives odd settings", r.browser.poll() is None); quit()
     r.settings({"welcomed": True, "startWith": "tabs"}); r.start(); addr(r, base + "/a"); r.browser.kill(); time.sleep(2); 
     ok("a killed browser leaves nothing running", not r.orphans() and not [p for p in r.mine() if "rowser" in p[1] or "WebEngine" in p[1]], r.mine())

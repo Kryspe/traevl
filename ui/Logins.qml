@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 // Signing in: the list of logins under a field, and the bar that asks whether to save a new password.
 // src/logins.js watches the page, src/vault.rs has the passwords.

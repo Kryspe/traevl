@@ -1,6 +1,6 @@
 pragma Singleton
 import QtQuick
-import browser
+import traevl
 
 // Bookmarks, history and the tabs of the last session. Private windows only read bookmarks.
 Item {

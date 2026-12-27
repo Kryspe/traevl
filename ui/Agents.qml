@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 // Everything about AI agents: their jobs, who may do what, and the questions they have. The work itself is in Agent.qml.
 Item {

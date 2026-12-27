@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtQuick.Shapes
-import browser
+import traevl
 
 // Picks the accent. Around the wheel the colour changes, towards the middle it fades to grey, the slider makes it lighter.
 // The whole browser wears the colour while it is being dragged; it is saved when the mouse lets go.

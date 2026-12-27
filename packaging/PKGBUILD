@@ -1,10 +1,11 @@
 # For Arch Linux. Run `makepkg -si` in this folder.
-pkgname=browser
-pkgver=0.2.0
+pkgname=traevl
+pkgver=0.3.0
 pkgrel=1
-pkgdesc="Light web browser with ad blocking and your own AI (working title)"
+pkgdesc="Light web browser with ad blocking and your own AI"
+url="https://github.com/Kryspe/traevl"
 arch=(x86_64)
-license=(custom)
+license=(GPL-3.0-only)
 depends=(qt6-webengine qt6-declarative curl util-linux xdg-utils sqlite)
 makedepends=(rust lld)
 optdepends=('libsecret: keep passwords and AI keys in the system keyring'
@@ -21,8 +22,8 @@ build() {
 }
 
 package() {
-    install -Dm755 "$srcdir/target/release/browser" "$pkgdir/usr/bin/browser"
-    install -Dm644 "$startdir/browser.desktop" "$pkgdir/usr/share/applications/browser.desktop"
-    install -Dm644 "$startdir/browser.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/browser.svg"
-    install -Dm644 -t "$pkgdir/usr/share/licenses/browser" "$startdir"/../assets/licenses/*
+    install -Dm755 "$srcdir/target/release/traevl" "$pkgdir/usr/bin/traevl"
+    install -Dm644 "$startdir/traevl.desktop" "$pkgdir/usr/share/applications/traevl.desktop"
+    install -Dm644 "$startdir/traevl.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/traevl.svg"
+    install -Dm644 -t "$pkgdir/usr/share/licenses/traevl" "$startdir"/../assets/licenses/*
 }

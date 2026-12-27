@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 // One icon from assets/icons.ttf, a small cut of Tabler Icons (MIT).
 Text {

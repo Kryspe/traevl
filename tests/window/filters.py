@@ -31,7 +31,7 @@ r = Rig(int(os.environ.get("RIG_NUMBER", 82)), settings={"welcomed": True, "filt
 try:
     home = f"http://main.localhost:{s.port}/"
     r.start(); time.sleep(1); addr(r, home, 4.5)     # new rules need a moment at the start
-    title = lambda: json.loads((r.dir / "data/browser/session.json").read_text())[0]["title"]
+    title = lambda: json.loads((r.dir / "data/traevl/session.json").read_text())[0]["title"]
     want = "true true true true true true true loaded blocked true true "
     ok("filters work on the first page", r.wait(lambda: title().strip() == want.strip(), 6), title())
     addr(r, home + "?id=1&utm_source=x", 4.5)

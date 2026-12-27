@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import browser
+import traevl
 
 // Stands above the tabs of an agent's job in the sidebar.
 Item {

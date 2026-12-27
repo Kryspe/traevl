@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 Text {
     property int size: 15

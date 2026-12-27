@@ -19,7 +19,7 @@ def answer(n):
     return str(m)
 def fill(tab): s.seen.clear(); return send("fill_form", tabId=tab, fields=[{"selector": "input", "index": i, "value": "x"} for i in range(12)])
 try:
-    Mcp(r, port).p.stdin.close(); time.sleep(0.5); r.start(base + "/a"); mcp = Mcp(r, port); r.wait(lambda: "browser" in mcp("browsers"), 14)
+    Mcp(r, port).p.stdin.close(); time.sleep(0.5); r.start(base + "/a"); mcp = Mcp(r, port); r.wait(lambda: "Trævl" in mcp("browsers"), 14)
     # an action that takes its time, in a tab the user looks at
     got = mcp("open", url=base + "/form"); form = json.loads(got[:got.index("\n}") + 2])["id"]; mcp("activate", tabId=form); time.sleep(0.8); r.click(850, 754, pause=0.6); r.shot("1-bar")
     n = fill(form); r.wait(lambda: filled() >= 2, 4); mcp.say({"method": "notifications/cancelled", "params": {"requestId": n}}); time.sleep(0.5); a = filled(); time.sleep(1.2); ok("calling an action off ends it in the middle", 2 <= a < 8 and filled() == a, (a, filled()))
@@ -38,7 +38,7 @@ try:
     # the user is in another window
     r.key("esc"); r.key("ctrl+shift+p", 4); r.shot("6-private"); n = send("ask_user", question="Which one?"); r.wait(lambda: (r.dir / "notes").exists(), 4); ok("a question reaches the user in another window", "Which one?" in ((r.dir / "notes").read_text() if (r.dir / "notes").exists() else ""), r.log()[-300:])
     mcp.say({"method": "notifications/cancelled", "params": {"requestId": n}}); r.key("ctrl+q", 1.5)
-    r.key("ctrl+1", 0.4); r.key("ctrl+w", 1); r.shot("6-last"); ok("closing the last own tab doesn't lead into one of an agent", (time.sleep(2) or not any(t["open"] for t in json.loads((r.dir / "data/browser/session.json").read_text()))) and mcp.json("tabs"), (r.dir / "data/browser/session.json").read_text()[:900])
+    r.key("ctrl+1", 0.4); r.key("ctrl+w", 1); r.shot("6-last"); ok("closing the last own tab doesn't lead into one of an agent", (time.sleep(2) or not any(t["open"] for t in json.loads((r.dir / "data/traevl/session.json").read_text()))) and mcp.json("tabs"), (r.dir / "data/traevl/session.json").read_text()[:900])
     done(r)
 finally:
     if mcp: mcp.p.kill()

@@ -4,7 +4,7 @@ def file(h, b): h.send_response(200); h.send_header("Content-Disposition", "atta
 dirty = "<textarea id=t style='width:900px;height:500px'></textarea><script>onbeforeunload = e => { if (t.value) e.preventDefault() }</script>"
 s = Site({"/a": "<title>A</title>a", "/b": "<title>B</title>b", "/box": file, "/one": "<title>One</title>" + dirty, "/two": "<title>Two</title>" + dirty, "/print": "<title>Ticket</title>ticket<script>setTimeout(print, 300)</script>"})
 base = f"http://main.localhost:{s.port}"; r = Rig(56, settings={"welcomed": True, "downloadFolder": str(HOLD / "d56/down")}); down = r.dir / "down"
-data = lambda name: json.loads((r.dir / "data/browser" / name).read_text()); urls = lambda: [t["url"].replace(base, "") for t in data("session.json")]
+data = lambda name: json.loads((r.dir / "data/traevl" / name).read_text()); urls = lambda: [t["url"].replace(base, "") for t in data("session.json")]
 try:
     r.start(base + "/a"); addr(r, base + "/b"); addr(r, base + "/box", 1.5)
     # the history and what hangs on it

@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
-import browser
+import traevl
 
 // A menu. Each entry of `rows` is {name, glyph, pic, keys, run, aside, off, danger}, or null for a line. `aside` is for the middle button.
 Popup {

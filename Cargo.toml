@@ -1,6 +1,9 @@
 [package]
-name = "browser"
-version = "0.2.0"
+name = "traevl"
+version = "0.3.0"
+license = "GPL-3.0-only"
+description = "A light web browser with your own AI, for Linux"
+repository = "https://github.com/Kryspe/traevl"
 edition = "2021"
 
 [dependencies]

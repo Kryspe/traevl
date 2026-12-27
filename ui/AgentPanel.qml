@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // Give agents a job, see what they do and read what came of it.
 Rectangle {

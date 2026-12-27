@@ -4,7 +4,7 @@ asked = []
 def models(h, b): asked.append((h.headers["Host"].split(".")[0], h.headers.get("Authorization"))); h.send_response(200); h.end_headers(); h.wfile.write(b'{"data": [{"id": "small"}, {"id": "big"}]}')
 s = Site({"/v1/models": models}); one, two = (f"http://{n}.localhost:{s.port}/v1" for n in ("one", "two"))
 r = Rig(50, keyring=True, settings={"welcomed": True})
-look = lambda url: subprocess.run(["secret-tool", "lookup", "application", "browser", "service", "custom " + url[:-3]], env=r.env, capture_output=True, text=True).stdout.strip()
+look = lambda url: subprocess.run(["secret-tool", "lookup", "application", "traevl", "service", "custom " + url[:-3]], env=r.env, capture_output=True, text=True).stdout.strip()
 low = 0   # a private window has one more line at the top
 def address(url): r.click(800, 281 + low); r.key("ctrl+a"); r.type(url); r.key("tab", 0.5)
 def card(): r.key("ctrl+comma"); r.type("another server"); time.sleep(0.5); r.click(800, 205 + low); time.sleep(0.8)

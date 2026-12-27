@@ -2,7 +2,7 @@
 import fcntl, http.server, json, os, pathlib, shutil, signal, subprocess, tempfile, threading, time, urllib.parse
 from Xlib import X, XK, display
 from Xlib.ext import xtest
-BROWSER = os.environ.get("BROWSER") or str(pathlib.Path(__file__).resolve().parents[2] / "target/release/browser")
+BROWSER = os.environ.get("BROWSER") or str(pathlib.Path(__file__).resolve().parents[2] / "target/release/traevl")
 HOLD = pathlib.Path(os.environ.get("HOLD") or tempfile.gettempdir()) / "window-tests"
 # the desktops draw on the processor: leave most of it to the person at the computer
 if (os.cpu_count() or 1) > 8: os.sched_setaffinity(0, range(8))
@@ -35,11 +35,11 @@ class Rig:
     def __init__(self, number, size="1280x800", keyring=False, settings=None, path=None, online=False, half=False):
         self.dir = HOLD / f"d{number}"
         shutil.rmtree(self.dir, ignore_errors=True)
-        for d in ("run", "home", "config/browser", "data", "cache/browser", "down"): (self.dir / d).mkdir(parents=True)
+        for d in ("run", "home", "config/traevl", "data", "cache/traevl", "down"): (self.dir / d).mkdir(parents=True)
         os.chmod(self.dir / "run", 0o700)
         # the real lists when there are some, so each window doesn't download them again
-        real = pathlib.Path(os.environ.get("FILTERS", pathlib.Path.home() / ".cache/browser/filters"))
-        if real.exists(): shutil.copytree(real, self.dir / "cache/browser/filters")
+        real = pathlib.Path(os.environ.get("FILTERS", pathlib.Path.home() / ".cache/traevl/filters"))
+        if real.exists(): shutil.copytree(real, self.dir / "cache/traevl/filters")
         (self.dir / "niri.kdl").write_text(KDL.replace("proportion 1.0", "proportion 0.5") if half else KDL)
         self.disp = f":{number}"
         env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "NIRI_SOCKET", "DBUS_SESSION_BUS_ADDRESS", "GNOME_KEYRING_CONTROL")}
@@ -66,9 +66,9 @@ class Rig:
         env.update(WAYLAND_DISPLAY="wayland-1", QT_QPA_PLATFORM="wayland")
         self.x = display.Display(self.disp)
         self.browser = None
-    def settings(self, s): (self.dir / "config/browser/settings.json").write_text(json.dumps(s))
+    def settings(self, s): (self.dir / "config/traevl/settings.json").write_text(json.dumps(s))
     def saved(self):
-        try: return json.loads((self.dir / "config/browser/settings.json").read_text())
+        try: return json.loads((self.dir / "config/traevl/settings.json").read_text())
         except FileNotFoundError: return {}
     def run(self, args, **more):
         p = subprocess.Popen(args, env=self.env, stdout=open(self.dir / "log.txt", "a"), stderr=subprocess.STDOUT, **more); self.procs.append(p); return p

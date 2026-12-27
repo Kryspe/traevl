@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
-import browser
+import traevl
 
 // One AI service in the settings: connect it, choose its model, use it.
 Rectangle {

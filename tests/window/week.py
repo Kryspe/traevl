@@ -18,7 +18,7 @@ s = Site({**{f"/{n}": f"<title>{n.upper()}</title>{n}" for n in "abcd"}, "/note"
     "/half": f"<title>Half</title><textarea style='width:700px;height:300px'></textarea><img src=/never.png><script>setTimeout(()=>location='/box',2500)</script>", "/blank": f"<title>Blank</title><a style='{full}' target=_blank href=/box>x</a>",
     "/tell": f"<title>Tell</title><button style='{full}' onclick=\"Notification.requestPermission().then(p=>{{fetch('/note?'+p);window.n=new Notification('Hi',{{body:'there'}});n.onclick=()=>fetch('/note?clicked')}})\">x</button>"})
 base = f"http://main.localhost:{s.port}"; r = Rig(54, path=str(bin), settings={"welcomed": True, "downloadFolder": str(HOLD / "d54/down"), "askNotifications": True}); down = r.dir / "down"
-tabs = lambda: json.loads((r.dir / "data/browser/session.json").read_text()); at = lambda: next(t["url"] for t in tabs() if t["open"]).replace(base, "")
+tabs = lambda: json.loads((r.dir / "data/traevl/session.json").read_text()); at = lambda: next(t["url"] for t in tabs() if t["open"]).replace(base, "")
 def said(what): return [p.split("?")[1] for p in s.paths() if p.startswith(what + "?")]
 try:
     r.start(base + "/a")

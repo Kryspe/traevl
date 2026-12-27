@@ -16,7 +16,7 @@ pub mod qobject {
         include!("cxx-qt-lib/qurl.h");
         type QUrl = cxx_qt_lib::QUrl;
 
-        include!("browser/src/webengine.h");
+        include!("traevl/src/webengine.h");
         type QObject;
         type QWebEngineUrlRequestInterceptor;
         type QWebEngineUrlRequestInfo;

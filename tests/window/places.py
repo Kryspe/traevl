@@ -6,9 +6,9 @@ subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-ke
 safe = Site({"/": "<title>Bad certificate</title>secret page"}); context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); context.load_cert_chain(key / "c.pem", key / "k.pem"); safe.server.socket = context.wrap_socket(safe.server.socket, server_side=True)
 s = Site({"/": "<title>One</title>one"}); base = f"http://main.localhost:{s.port}"
 r = Rig(87, settings={"welcomed": True, "bookmarksBar": True})
-marks = r.dir / "data/browser/bookmarks.json"; marks.parent.mkdir(parents=True, exist_ok=True)
+marks = r.dir / "data/traevl/bookmarks.json"; marks.parent.mkdir(parents=True, exist_ok=True)
 marks.write_text(json.dumps([{"url": base + "/", "title": "One"}, {"url": "https://b.example/", "title": "Beta", "folder": "School"}, {"url": "https://a.example/", "title": "Alpha", "folder": "School"}]))
-settings = r.dir / "config/browser/settings.json"
+settings = r.dir / "config/traevl/settings.json"
 def colours(name, x, y1, y2): return int(subprocess.run(["magick", str(r.dir / f"{name}.png"), "-crop", f"1x{y2 - y1}+{x}+{y1}", "+repage", "-unique-colors", "-format", "%w", "info:"], capture_output=True, text=True).stdout or 0)
 try:
     r.start(base + "/"); time.sleep(0.5); r.key("ctrl+shift+o"); time.sleep(0.4); r.shot("1-folders")

@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 // Every setting is a row in `pages`. The search, "reset" and the page itself are all made from that one table.
 Rectangle {

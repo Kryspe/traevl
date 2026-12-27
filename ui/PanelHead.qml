@@ -1,6 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
-import browser
+import traevl
 
 // The top of the panel at the side: what it shows, and its buttons.
 RowLayout {

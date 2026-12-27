@@ -31,7 +31,7 @@ try:
     ok("the key isn't in process arguments", "sk-test" not in args and "curl" in args, args[-300:])
     r.click(1250, 757); r.wait(lambda: chat[-1] == "cut", 6); ok("stop ends the request", chat[-1] == "cut"); r.shot("10-stopped")
     time.sleep(0.6); left = everywhere("sk-test-123456"); ok("the key is in no file of ours", not left, left)
-    look = subprocess.run(["secret-tool", "lookup", "application", "browser", "service", "openai"], env=r.env, capture_output=True, text=True); ok("the key is in the keyring", look.stdout.strip() == "sk-test-123456", look)
+    look = subprocess.run(["secret-tool", "lookup", "application", "traevl", "service", "openai"], env=r.env, capture_output=True, text=True); ok("the key is in the keyring", look.stdout.strip() == "sk-test-123456", look)
     left = everywhere("densest at four"); ok("page text isn't stored", not [p for p in left if "Cache" not in p], left)
     ok("an answer can't load pictures", "/leak" not in s.paths())
     addr(r, base + "/busy", 1.6); n = len(chat); r.click(1060, 760); r.type("first", True); time.sleep(0.4); r.shot("10-reading"); r.click(1250, 757); r.click(1060, 760); r.type("second", True); r.wait(lambda: len(chat) > n, 9); time.sleep(1.5); r.shot("10-second")

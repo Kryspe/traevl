@@ -31,13 +31,13 @@ if __name__ == "__main__":
               "/strict": lambda h, b: (h.send_response(200), h.send_header("Content-Type", "text/html"), h.send_header("Content-Security-Policy", "script-src 'self'"), h.end_headers(), h.wfile.write(b"<title>Strict</title><p>x</p>"))})
     free = socket.socket(); free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]; free.close()
     base, bank = f"http://main.localhost:{s.port}", f"http://my.bank.localhost:{s.port}"
-    r = Rig(31, keyring=True, settings={"welcomed": True, "agentBlocked": "bank.localhost"}); mcp = None
+    r = Rig(31, keyring=True, settings={"welcomed": True, "agentAsk": "never", "agentBlocked": "bank.localhost"}); mcp = None
     try:
         r.start(bank + "/secret"); addr(r, "about:blank", 0.2); threads = lambda: len(os.listdir(f"/proc/{r.browser.pid}/task"))
         r.key("ctrl+t"); addr(r, base + "/")
         mcp = Mcp(r, port); r.run([BROWSER, "--private"]); time.sleep(2.5); r.key("ctrl+q", 1)   # its first use here: found when the user comes back to the window
-        there = r.wait(lambda: "browser" in mcp("browsers"), 14)
-        ok("the browser connects by its name", there and mcp.json("browsers")[0]["name"] == "browser", mcp("browsers"))
+        there = r.wait(lambda: "Trævl" in mcp("browsers"), 14)
+        ok("the browser connects by its name", there and mcp.json("browsers")[0]["name"] == "Trævl", mcp("browsers"))
         if not there: raise SystemExit
         ok("the user's tabs stay theirs", mcp.json("tabs") == []); r.click(100, 159, 3); r.shot("0-menu"); r.click(180, 178); time.sleep(0.5); r.shot("0-given")
         tabs = mcp.json("tabs"); front = next(t["id"] for t in tabs if t["active"]); ok("until they give one", len(tabs) == 1 and tabs[-1]["title"] == "Front", tabs)
@@ -56,7 +56,7 @@ if __name__ == "__main__":
         pic = mcp("screenshot", tabId=front); ok("a picture is taken", isinstance(pic, dict) and pic["mimeType"] == "image/jpeg" and len(pic["data"]) > 4000, str(pic)[:200]); ok("its file is gone", not list((r.dir / "run").glob("*agent*")))
         if isinstance(pic, dict): import base64; (r.dir / "agent-picture.jpg").write_bytes(base64.b64decode(pic["data"]))
         r.shot("1-toolbar"); ok("a tab closes", mcp.json("close", tabId=new["id"]) == {"closed": new["id"]} and len(mcp.json("tabs")) == len(tabs), mcp("tabs"))
-        hist = mcp.json("history"); ok("history hides blocked sites", any(h["title"] == "Front" for h in hist) and "bank" not in str(hist) and "bank" in (r.dir / "data/browser/history.json").read_text(), hist)
+        hist = mcp.json("history"); ok("history hides blocked sites", any(h["title"] == "Front" for h in hist) and "bank" not in str(hist) and "bank" in (r.dir / "data/traevl/history.json").read_text(), hist)
         got = mcp("open", url=bank + "/secret"); ok("a blocked site isn't opened", got.startswith("blocked: bank.localhost"), got)
         addr(r, bank + "/secret"); got = [mcp(t) for t in ("snapshot", "screenshot", "console")] + [mcp("eval", code="document.body.innerText")]; ok("nor read", all(str(g).startswith("blocked") for g in got), got)
         got = mcp("tabs"); ok("nor named", "[blocked site]" in got and "bank" not in got and "Secret" not in got, got)
@@ -66,16 +66,16 @@ if __name__ == "__main__":
         addr(r, base + "/door"); mcp("snapshot"); r.click(430, 164); r.type("me"); r.click(430, 244); r.type("Hidden-7"); r.click(430, 404); time.sleep(0.3)
         got = mcp("snapshot"); ok("a password that the page shows isn't read either", "Show" in got and "Hidden-7" not in got, got)
         r.click(430, 324); time.sleep(0.9); r.shot("2-save"); r.click(1243, 130); time.sleep(0.8)
-        got = subprocess.run(["secret-tool", "lookup", "application", "browser", "kind", "login", "host", f"main.localhost:{s.port}", "user", "me"], env=r.env, capture_output=True, text=True).stdout
+        got = subprocess.run(["secret-tool", "lookup", "application", "traevl", "kind", "login", "host", f"main.localhost:{s.port}", "user", "me"], env=r.env, capture_output=True, text=True).stdout
         ok("passwords can be saved where an agent has read", got == "Hidden-7", got); addr(r, base + "/")
         r.shot("2-bar"); r.click(1128, 78); box = []; threading.Thread(target=lambda: box.append(mcp("snapshot")), daemon=True).start(); time.sleep(1); r.shot("2-paused"); ok("the user can take over, and it waits", not box, box)
         r.click(1128, 78); ok("until they give it back", r.wait(lambda: box and "front" in box[0], 5), box)
         token = (r.dir / "home/.config/browser-mcp/token").read_text().strip(); kept = [str(f) for f in r.dir.rglob("*") if f.is_file() and "mcp" not in str(f.relative_to(r.dir)) and token.encode() in f.read_bytes()]; ok("the token stays in browser-mcp's files", not kept and token not in r.log(), kept)
         r.key("ctrl+comma"); r.type("agent"); r.shot("3-settings"); before = threads(); r.click(1236, 200); time.sleep(1.2); r.shot("4-off"); ok("switched off, it is gone", mcp("browsers").strip() == "[]" and threads() < before, (mcp("browsers"), before, threads()))
-        r.key("ctrl+q", 1); r.browser.wait(8); r.settings({"welcomed": True}); r.start(base + "/"); there = lambda m: "[]" != m("browsers").strip(); ok("after a restart it connects by itself", r.wait(lambda: there(mcp), 5))
+        r.key("ctrl+q", 1); r.browser.wait(8); r.settings({"welcomed": True, "agentAsk": "never"}); r.start(base + "/"); there = lambda m: "[]" != m("browsers").strip(); ok("after a restart it connects by itself", r.wait(lambda: there(mcp), 5))
         two = Mcp(r, port); ok("a second session uses the same browser", r.wait(lambda: there(two), 5) and "front" in two("open", url=base + "/") + two("snapshot") and "front" in mcp("open", url=base + "/") + mcp("snapshot"), two("snapshot"))
         mcp.p.stdin.close(); mcp.p.wait(5); mcp = two; ok("and keeps it when the first one ends", "front" in two("snapshot"), two("browsers"))
-        r.key("ctrl+q", 1); r.browser.wait(8); r.settings({"welcomed": True}); r.start("--private"); time.sleep(2.5); ok("a private window never connects", mcp("browsers").strip() == "[]", mcp("browsers"))
+        r.key("ctrl+q", 1); r.browser.wait(8); r.settings({"welcomed": True, "agentAsk": "never"}); r.start("--private"); time.sleep(2.5); ok("a private window never connects", mcp("browsers").strip() == "[]", mcp("browsers"))
         done(r)
     finally:
         if mcp: mcp.p.stdin.close(); mcp.p.wait(5)

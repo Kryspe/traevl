@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
-import browser
+import traevl
 
 // The passwords in the system keyring, as part of the settings.
 Column {

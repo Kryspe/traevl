@@ -1,6 +1,6 @@
 import QtQuick
 import QtWebEngine
-import browser
+import traevl
 
 // Lets AI agents use the browser through browser-mcp. It answers the same requests as its extension and in the same
 // way: what happens inside a page is done by the extension's own content.js. Made only while the setting is on.

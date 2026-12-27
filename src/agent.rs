@@ -191,7 +191,7 @@ fn talk(line: &Arc<Line>, id: &str, port: i32, tell: &impl Fn(&str, String)) -> 
 
     // the token never crosses the socket: each side proves that it knows it
     let ours = generate_key();
-    let hello = json!({ "t": "hello", "cn": ours, "id": id, "name": crate::NAME, "family": "chromium", "version": env!("CARGO_PKG_VERSION"), "bound": true, "can": ["jobs", "changes"] });
+    let hello = json!({ "t": "hello", "cn": ours, "id": id, "name": crate::TITLE, "family": "chromium", "version": env!("CARGO_PKG_VERSION"), "bound": true, "can": ["jobs", "changes"] });
     if socket.send(Message::text(hello.to_string())).is_err() { return "waiting" }
     let mut trusted = false;
     while let Ok(message) = socket.read() {

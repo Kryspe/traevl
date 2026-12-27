@@ -4,7 +4,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 ApplicationWindow {
     id: win

@@ -6,7 +6,7 @@ P.update({"/in": "<title>Sign in</title><form method=post action=/done><input na
     "/busy": "<title>Busy</title><script>setInterval(()=>fetch('/ping'),200)</script>busy", "/links": "<title>Links</title><style>a{position:fixed;inset:0;display:block}</style><a href=/busy>all of it is a link</a>"})
 s = Site(P); base = f"http://main.localhost:{s.port}"
 P["/frames"] = "<title>Frames</title>" + "".join(f"<iframe src='http://f{i}.localhost:{s.port}/0'></iframe>" for i in range(3))
-r = Rig(96, settings={"welcomed": True, "keepTabs": 3}); data = r.dir / "data/browser"
+r = Rig(96, settings={"welcomed": True, "keepTabs": 3}); data = r.dir / "data/traevl"
 def quit(): r.key("ctrl+q"); r.wait(lambda: r.browser.poll() is not None, 6)
 def session(): return json.loads((data / "session.json").read_text())
 def shown(): r.key("ctrl+l", 0.1); r.key("ctrl+c", 0.15); text = subprocess.run(["wl-paste", "-n"], env=r.env, capture_output=True, text=True, timeout=5).stdout; r.key("esc", 0.15); return text.replace(base, "")

@@ -1,97 +1,258 @@
-# browser (working title)
+<p align="right"><strong>English</strong> · <a href="README.cs.md">Česky</a></p>
 
-A light web browser for Linux with vertical tabs, ad blocking and Ask AI, where the AI is the one **you** choose. The pages are drawn by Chromium (through Qt WebEngine), the rest is written in Rust and QML.
+<p align="center"><img src="packaging/traevl.svg" width="132" alt="Trævl: a knot tied from one teal thread"></p>
 
-It is a young project made by one person. Read "What it can't do" before you make it your only browser.
+<h1 align="center">Trævl</h1>
 
-## What it does
+<p align="center">A light web browser that blocks ads, keeps your tabs and talks to <strong>your own</strong> AI.</p>
 
-- **Your own AI.** Ask about the page you are reading. Works with models on your computer (Ollama, LM Studio, llama.cpp) for free, with your key for Anthropic, OpenAI, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek or xAI, with any server that speaks the OpenAI format, and with Claude Code if you have it installed and signed in.
-- **Privacy from the start.** Blocks ads and trackers (uBlock Origin's lists and its fixes for sites) and cookies of other sites, sends Global Privacy Control, shows the real name of look-alike addresses (аpple.com with a Cyrillic а appears as xn--pple-43d.com), has private windows, and can forget everything when it closes.
-- **Passwords.** Offers to save them in your system keyring, fills them in when you choose a login, suggests strong ones, and uses your Dashlane logins if you connect it. Security keys (FIDO2) work too.
-- **Little memory.** Hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, also after a restart, and the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose in Settings → Tabs and toolbar, and so are sites that never sleep, such as a chat. With the same six news, wiki and code sites open, a test on 26 December 2026 showed about 880 MB (sites inside a page weren't kept apart yet, which adds about 15 %), against 815 MB for Chromium, 1360 MB for Firefox and 1520 MB for LibreWolf.
-- **Settings for nearly everything,** with search. The common ones come first, the rest waits under *More settings*, and explanations behind an ⓘ. The accent colour comes from a colour wheel.
-- **Reading and writing.** A click on the book in the address field (`Ctrl+Alt+R`) leaves only the article. Spelling is checked in the languages of your computer, with the dictionaries of LibreOffice, and nothing you write leaves it.
-- **Two pages side by side.** `Ctrl+Alt+S`, or right-click a tab or a link. Each site also keeps its own size, with `Ctrl` and the wheel or `Ctrl++`.
-- **Keys and mouse as you know them.** The usual ones of Chrome and Firefox work: `Ctrl+L`, `F6` or `Alt+D` for the address, `Ctrl+Tab` or `Ctrl+PgDn` for the next tab, `Ctrl+Shift+T` for the closed one, `Ctrl+N` for a window, `F3` for the next find, `Ctrl+S`, `Ctrl+U`, `Ctrl+F5`. `?` in front of the words always searches. A page gets most shortcuts first, so Ctrl+B is bold in an editor and the sidebar elsewhere. All of them can be changed. The side buttons of a mouse go back and forward, a right click on the arrows shows the list, and a hidden sidebar comes out at the edge of the window.
-- **Your own scripts and styles.** Put a `.js` or `.css` file in a folder and it runs on the pages you choose.
+<p align="center">
+  <a href="#install"><strong>Install</strong></a> ·
+  <a href="#ask-ai">Ask AI</a> ·
+  <a href="#agents">Agents</a> ·
+  <a href="#everything-it-does">Everything it does</a> ·
+  <a href="#what-it-cant-do">What it can't do</a>
+</p>
+
+*Trævl* is Danish for a thread or a fibre. Pages are drawn by Chromium through Qt WebEngine. Everything around them, from the tabs to the password list, is written in Rust and QML, and there is no account, no telemetry and no company behind it.
+
+It is a young project made by one person. Read [What it can't do](#what-it-cant-do) before you make it your only browser.
+
+<p align="center">
+  <img src=".github/readme/ask.webp" width="88%" alt="An article about ponds with the Ask AI panel beside it, which explains in four lines why ice begins at the top">
+  <br><sub>Ask about the page you are reading. The AI is the one you connect, also one on your own computer.</sub>
+</p>
+
+<p align="center">
+  <img src=".github/readme/agents.webp" width="44%" alt="The list of agents with a finished job: three laptops, the best one in bold">
+  <img src=".github/readme/split.webp" width="44%" alt="Two pages side by side, an article and a plan for a trip"><br>
+  <img src=".github/readme/reader.webp" width="44%" alt="The reader: only the text of the article on a dark background">
+  <img src=".github/readme/settings.webp" width="44%" alt="Settings with a search field and a few rows"><br>
+  <sub>A job done by an agent, two pages side by side, the reader and the settings. All pages in the pictures are made up.</sub>
+</p>
 
 ## Install
 
-You need Qt 6.10 or newer with Qt WebEngine (tested with 6.12), Rust, `lld` and `curl`. For saving passwords and AI keys also `libsecret` and a keyring (GNOME Keyring, KWallet, KeePassXC). Sites can learn your location, if you allow it, only when `geoclue` is installed.
+### Linux
 
-Arch Linux:
+You need Qt 6.10 or newer with Qt WebEngine (tested with 6.12), Rust, `lld` and `curl`. For saving passwords and AI keys also `libsecret` and a keyring (GNOME Keyring, KWallet or KeePassXC).
 
-    sudo pacman -S --needed qt6-webengine qt6-declarative rust lld curl libsecret sqlite
-    cd packaging && makepkg -si
+**Arch, CachyOS, EndeavourOS**
 
-Other distributions, for your user only:
+```sh
+sudo pacman -S --needed git qt6-webengine qt6-declarative rust lld curl libsecret sqlite
+git clone https://github.com/Kryspe/traevl
+cd traevl/packaging && makepkg -si
+```
 
-    packaging/install.sh          # installs into ~/.local
-    packaging/install.sh remove   # and takes it away again
+**Other distributions**, for your user only and without root:
 
-To only try it: `cargo run --release`.
+```sh
+git clone https://github.com/Kryspe/traevl
+cd traevl
+packaging/install.sh          # installs into ~/.local
+packaging/install.sh remove   # and takes it away again
+```
 
-## Connect an AI
+To only try it, run `cargo run --release`.
 
-Settings → Ask AI, click a service, paste a key if it needs one, choose a model. You can connect several and switch between them in the panel.
+<details>
+<summary>What is worth adding</summary>
 
-What is sent where: nothing until you ask. Then your question, and the text of the page if "Let it read this page" is on, go only to the service whose name you see in the panel. With a model on your computer nothing leaves it. The AI can only answer: it can't click, open pages or read files. Keys are kept in the system keyring, never in the settings file.
+| Package | What for |
+| --- | --- |
+| `ollama` | an AI on your computer, free and offline |
+| `libnotify` | notifications of sites |
+| `xdg-desktop-portal` | file dialogs in a process of their own |
+| `geoclue` | your location, for sites you allow it to |
+| `libarchive` | protected video (Widevine) |
 
-## Let an agent do it
+</details>
+
+Security updates of the engine come with your distribution's Qt WebEngine package, so keep it updated.
+
+## Coming from another browser
+
+**Settings → General → Bring bookmarks and history from another browser** finds Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome, Chromium, Brave, Edge, Vivaldi and Opera. It reads a copy of their files and changes nothing there. Folders come along.
+
+For passwords, export them to a CSV file (Chrome, Firefox or Dashlane), then use **Settings → Passwords → Import**. Delete the file afterwards, because anyone can read it.
+
+## Ask AI
+
+`Ctrl+J` opens a panel beside the page. In **Settings → Ask AI** you click a service, paste a key if it needs one and choose a model. You can connect several and switch between them.
+
+| On your computer, free | With your key | With your subscription |
+| --- | --- | --- |
+| Ollama, LM Studio, llama.cpp and anything else that speaks the OpenAI format | Anthropic, OpenAI, Google Gemini, OpenRouter, Mistral, Groq, DeepSeek, xAI | Claude Code, if you have it installed and signed in |
+
+Nothing is sent until you ask. The AI can only answer: it can't click, open pages or read files.
+
+## Agents
 
 Two ways to give an agent a job, and both look the same in the browser:
 
 - **In the browser.** *Agents* at the side (`Ctrl+Shift+J`), write what you want, Enter. The Claude Code on your computer does it, with your account there. It gets this browser and nothing else: no files, no commands, no other connections.
-- **In a terminal.** Any agent with browser-mcp, such as Claude Code. Its jobs appear in the same list. The browser connects by itself at every start.
+- **In a terminal.** Any agent with [browser-mcp](https://github.com/Kryspe/browser-mcp), such as Claude Code. Its jobs appear in the same list. The browser connects by itself at every start.
 
 Each job has its own tabs, grouped at the end of the sidebar. They run behind yours, signed in where you are, and leave the screen and the keyboard to you, unless you ask to be shown a tab. An agent can't see your tabs. It can search your history and bookmarks. Right-click one and choose *Give to …* to lend it; it is yours again when the job ends.
 
 - **Pause, stop, take over.** On the job, and above the page when you look at a tab it works in.
 - **When it needs you** the button in the toolbar says so, and the question stands above the page. The browser draws it, so a page can't fake it or answer it.
 - **What it did** is kept step by step, without the texts it typed. Clearing the history clears it too.
-- **When it asks first** is up to you, in Settings → Extensions and agents: *Never*, *Before risky steps* (pay, send, delete, sign in, give access, hand over a file, run code) or *Also on every new site*. With *Never*, a dishonest page could talk an agent into something. Put your bank on the list of sites it must never see.
+- **When it asks first** is up to you, in Settings → Extensions and agents: *Never*, *Before risky steps* (the normal setting: pay, send, delete, sign in, give access, hand over a file, run code) or *Also on every new site*. With *Never*, a dishonest page could talk an agent into something. Put your bank on the list of sites it must never see.
 
 Always, whatever you choose: only web addresses, never a blocked site, no saved passwords, no hidden files, nothing in private windows. An agent may give a page files from your download folder, and no others.
 
 One thing to know: while *Let an agent run its own code on pages* is on, that code sees what the page itself sees. That includes most cookies of that site and what is typed into its fields. Turn it off if that is too much. Most jobs work without it.
- Risky steps are recognised by the words on the button in nine languages and by what the form contains, so an unusual button can slip through.
+
+Risky steps are recognised by the words on the button in nine languages and by what the form contains, so an unusual button can slip through.
 
 While a job given here runs, it costs one `claude` and one `node` process, together about 160 MB. They end with the job, with *Stop* and with the browser.
 
-How it works: `src/agent.rs` keeps the connection to browser-mcp, `src/worker.rs` runs Claude Code, `ui/Agents.qml` holds the jobs, `ui/Agent.qml` does the work and decides what is allowed. The page scripts are read from the folder that browser-mcp prepares (`~/.local/share/browser-mcp/extension-chromium`), so they always fit the installed version. browser-mcp has to accept the origin `builtin-agent://browser`. Not there: real keys (they are yours), starting downloads, cookies. A real mouse click works on the page itself, not inside frames.
+<details>
+<summary>How it works inside</summary>
 
-## Coming from another browser
+`src/agent.rs` keeps the connection to browser-mcp, `src/worker.rs` runs Claude Code, `ui/Agents.qml` holds the jobs, `ui/Agent.qml` does the work and decides what is allowed. The page scripts are read from the folder that browser-mcp prepares (`~/.local/share/browser-mcp/extension-chromium`), so they always fit the installed version. browser-mcp has to accept the origin `builtin-agent://browser`. Not there: real keys (they are yours), starting downloads, cookies. A real mouse click works on the page itself, not inside frames.
 
-Settings → General → *Bring bookmarks and history from another browser* and click the browser. It finds Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome, Chromium, Brave, Edge, Vivaldi and Opera, reads a copy of their files (with `sqlite3`) and changes nothing there. Folders come along. From any other browser, export the bookmarks to an HTML file and choose *A bookmarks file*.
+</details>
 
-Passwords: export them to a CSV file (Chrome, Firefox or Dashlane), then Settings → Passwords → Import. Delete the file afterwards, because anyone can read it.
+## Everything it does
 
-## Passwords
+<details>
+<summary><b>Privacy and blocking</b> · 9</summary>
 
-They are kept in the system keyring under the site's name, never in a file of the browser. Click a field for the user name or password, the key in the address field, or press Ctrl+Shift+L, and choose a login. Nothing is filled in without that, and only on encrypted pages of the same registered domain (`accounts.example.com` and `www.example.com` share logins, `example.com.evil.net` gets nothing).
+- **Ads and trackers** are blocked with the lists of uBlock Origin and its fixes for sites. You can add lists and rules of your own.
+- **Cookies of other sites** are blocked.
+- **Global Privacy Control** tells sites not to sell your data.
+- **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
+- **Private windows** are programs of their own and share nothing with the normal one.
+- **Forget everything** at each start, if you want.
+- **Sites are kept apart** in processes of their own, also when one sits inside another.
+- **Typed addresses are encrypted.** One is never opened without encryption just because the history has it that way.
+- **Local pages** get no other files from your disk until you allow their folder.
 
-Dashlane works through its own command line program, which can only read. The browser never sees your master password:
+</details>
+
+<details>
+<summary><b>Tabs and windows</b> · 8</summary>
+
+- **Vertical tabs** at the side, pinned ones on top. The hidden sidebar comes out at the edge of the window.
+- **Everything is back after a restart**, with Back and Forward of every tab.
+- **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
+- **Two pages side by side** with `Ctrl+Alt+S`.
+- **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
+- **Sites that never sleep**, such as a chat.
+- **Each site keeps its own size.**
+- **Closed tabs** come back with `Ctrl+Shift+T`, also after a restart.
+
+</details>
+
+<details>
+<summary><b>Passwords</b> · 6</summary>
+
+- **Saved in your system keyring**, never in a file of the browser.
+- **Filled in only when you choose a login**, and only on encrypted pages of the same registered domain. `example.com.evil.net` gets nothing.
+- **Strong new ones** are suggested and saved at once, so they can't get lost.
+- **Dashlane** works through its own command line program, which can only read. See [below](#questions).
+- **Import** from Chrome, Firefox or Dashlane.
+- **Security keys** (FIDO2) work too.
+
+</details>
+
+<details>
+<summary><b>Reading and writing</b> · 5</summary>
+
+- **Reader:** a click on the book in the address field, or `Ctrl+Alt+R`, leaves only the article.
+- **Spelling** is checked in the languages of your computer, with the dictionaries of LibreOffice. Nothing you write leaves it.
+- **Find in page**, zoom, full screen, PDF viewer, save as PDF.
+- **Dark pages:** make all sites dark, if you like.
+- **Your own scripts and styles** for the pages you choose, see [Files](#files).
+
+</details>
+
+<details>
+<summary><b>Look and control</b> · 5</summary>
+
+- **Accent colour** from a wheel, light and dark look, three densities.
+- **Settings with search.** The common ones come first, the rest waits under *More settings*.
+- **The shortcuts you know** from Chrome and Firefox, and all of them can be changed. A page gets most of them first, so `Ctrl+B` is bold in an editor and the sidebar elsewhere.
+- **Side buttons of the mouse** go back and forward, a right click on the arrows shows the list.
+- **Undo** for closed tabs, deleted history, removed bookmarks and settings.
+
+</details>
+
+### How much memory?
+
+The same six news, wiki and code sites open, measured on 26 December 2026 on one laptop:
+
+| Browser | Memory |
+| --- | --- |
+| Chromium | 815 MB |
+| **Trævl** | **880 MB** |
+| Firefox | 1360 MB |
+| LibreWolf | 1520 MB |
+
+Since then sites inside a page are kept apart, which adds about 15 %.
+
+## Questions
+
+<details>
+<summary>What stays on my computer, and what goes where?</summary>
+
+| What you do | What stays with you | What goes where |
+| --- | --- | --- |
+| Browse | history, bookmarks, tabs, cookies | Sites see you as with any browser. Block lists are downloaded from their authors. |
+| Type in the address field | suggestions come only from your history and bookmarks | Nothing, until you press Enter. Then your words go to the search service you chose. |
+| Ask AI | keys, in the system keyring | Your question, and the text of the page if *Let it read this page* is on, go to the service whose name stands in the panel. With a model on your computer nothing leaves it. |
+| Give an agent a job | the steps it took | What it reads goes to the maker of the agent, for Claude Code to Anthropic. |
+| Save a password | the password, in the system keyring | Nothing. |
+
+Trævl itself sends no statistics and no reports.
+
+</details>
+
+<details>
+<summary>How do I connect Dashlane?</summary>
 
 1. Download `dcli-linux-x64` from [its releases](https://github.com/Dashlane/dashlane-cli/releases/latest) and compare `sha256sum ~/Downloads/dcli-linux-x64` with the sum shown next to the file there.
-2. `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`
-3. `~/.local/bin/dcli sync`, and sign in.
+2. Run `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`.
+3. Run `~/.local/bin/dcli sync` and sign in.
+
+The browser never sees your master password. It can read your logins, not add new ones.
+
+</details>
+
+<details>
+<summary>Netflix or Spotify doesn't play</summary>
+
+Turn on **Settings → Websites → Protected video**. It downloads Google's Widevine and needs `bsdtar` from libarchive. Some services still refuse browsers they don't know.
+
+</details>
+
+<details>
+<summary>Why not simply use Firefox or Chromium?</summary>
+
+You can, they are good. Trævl is for people who want vertical tabs, blocking and an AI of their own choice without adding five extensions, and who like a program small enough to read.
+
+</details>
 
 ## Files
 
 | Where | What |
-|---|---|
-| `~/.config/browser/settings.json` | settings that differ from the normal ones |
-| `~/.config/browser/scripts/` | your scripts (`.js`) and styles (`.css`) |
-| `~/.local/share/browser/` | bookmarks, history, tabs, data of sites |
-| `~/.cache/browser/` | filter lists and saved parts of sites |
+| --- | --- |
+| `~/.config/traevl/settings.json` | settings that differ from the normal ones |
+| `~/.config/traevl/scripts/` | your scripts (`.js`) and styles (`.css`) |
+| `~/.local/share/traevl/` | bookmarks, history, tabs, data of sites |
+| `~/.cache/traevl/` | filter lists and saved parts of sites |
 
 A script says where it runs in the same way as in Tampermonkey:
 
-    // ==UserScript==
-    // @match https://example.com/*
-    // ==/UserScript==
-    document.title = "Hello"
+```js
+// ==UserScript==
+// @match https://example.com/*
+// ==/UserScript==
+document.title = "Hello"
+```
 
 A style does it with `/* @match https://example.com/* */`, and without it runs everywhere.
 
@@ -109,18 +270,20 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Run most Chrome extensions. Loading unpacked ones is experimental; those you add load by themselves at every start.
 - Promise YouTube without ads. uBlock Origin's rules for it are used, but YouTube keeps changing and a few of uBlock's methods need a real extension.
 - Open every page: with the PDF viewer on, the engine freezes on a few, such as adblock-tester.com. Close the tab, or turn PDF files off in Settings → Websites.
-- Run on Windows or macOS. It is only tested on Linux.
-
-Security updates of the engine come with your distribution's Qt WebEngine package, so keep it updated.
+- Run on Windows or macOS. The desktop version is only tested on Linux.
 
 ## Work on it
 
-    cargo test
-    cargo build --release
-    tests/window/run.sh     # clicks through the real window on a hidden desktop, 30 suites, about 25 minutes
+```sh
+cargo test
+cargo build --release
+tests/window/run.sh     # clicks through the real window on a hidden desktop, 30 suites, about 25 minutes
+```
 
 `src/ai.rs` talks to the AI services, `src/blocker.rs` blocks requests, `src/store.rs` keeps files, `src/vault.rs` and `src/logins.js` handle passwords, `Main.qml` is the window and `ui/` its parts. A new setting is one line in `ui/Cfg.qml` and one in `ui/SettingsPage.qml`.
 
-## Made with
+## Licences
 
-Qt WebEngine and Chromium, CXX-Qt, uBlock Origin with its filters (GPL 3.0), EasyList and EasyPrivacy (GPL 3.0 or CC BY-SA 3.0), Brave's adblock-rust (MPL 2.0), the Public Suffix List (MPL 2.0, through the `addr` crate), Mozilla's Readability (Apache 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL). Their licences are in `assets/licenses`. `assets/ublock.json` is made from uBlock Origin by `tools/ublock.mjs`, so a published version of the whole has to be under the GPL 3.0 as well.
+Trævl is free software under the [GNU GPL 3.0](LICENSE), because `assets/ublock.json` is made from uBlock Origin.
+
+Qt WebEngine and Chromium, CXX-Qt, uBlock Origin with its filters (GPL 3.0), EasyList and EasyPrivacy (GPL 3.0 or CC BY-SA 3.0), Brave's adblock-rust (MPL 2.0), the Public Suffix List (MPL 2.0, through the `addr` crate), Mozilla's Readability (Apache 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL). Their licences are in `assets/licenses`. `assets/ublock.json` is made from uBlock Origin by `tools/ublock.mjs`.

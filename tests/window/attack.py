@@ -10,7 +10,7 @@ P = {"/": "<title>Front</title><body style='background:#fff'>front", "/a": "<tit
     "/plink": f"<title>Link</title><a style='{whole}' href='/secret-place'>x</a>", "/secret-place": "<title>Private</title>x"}
 s = Site(P); P["/ads"] = f"<title>Ads</title><img src='http://tracker.localhost:{s.port}/ad'>"
 here = f"http://localhost:{s.port}"; base = f"http://main.localhost:{s.port}"
-r = Rig(58, path=str(bin), settings={"welcomed": True, "startWith": "tabs", "filterOwn": "||tracker.localhost^", "allowed": "localhost"}); data = r.dir / "data/browser"
+r = Rig(58, path=str(bin), settings={"welcomed": True, "startWith": "tabs", "filterOwn": "||tracker.localhost^", "allowed": "localhost"}); data = r.dir / "data/traevl"
 tabs = lambda: json.loads((data / "session.json").read_text()) if (data / "session.json").exists() else []
 dot = lambda x, y: tuple(r.x.screen().root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3])
 opened = lambda: (r.dir / "opened").read_text() if (r.dir / "opened").exists() else ""

@@ -5,7 +5,7 @@ P["/link"] = "<title>Links</title><a href=/5 style='position:fixed;left:0;top:0;
 P["/form"] = "<title>Form</title><textarea id=t autofocus oninput=\"document.title='Form '+value\" style='width:900px;height:300px'></textarea><script>onbeforeunload=e=>{if(t.value)e.preventDefault()}</script>"
 P["/tell"] = "<title>Tell</title><body onclick=\"window.open('/6','','width=300,height=300')\" style='height:900px'>tell"
 s = Site(P); base = f"http://main.localhost:{s.port}"
-r = Rig(61, settings={"welcomed": True, "startWith": "tabs"}); data = r.dir / "data/browser"; ANYWAY, UNDO, GONE, CARD = (890, 755), (816, 762), (1134, 231), (800, 200)     # buttons in the message
+r = Rig(61, settings={"welcomed": True, "startWith": "tabs"}); data = r.dir / "data/traevl"; ANYWAY, UNDO, GONE, CARD = (890, 755), (816, 762), (1134, 231), (800, 200)     # buttons in the message
 r.env["NIRI_SOCKET"] = str(next((r.dir / "run").glob("niri.*.sock")))
 def niri(*a): return subprocess.run(["niri", "msg", "-j", *a], env=r.env, capture_output=True, text=True, timeout=5).stdout
 def windows(): return sorted(json.loads(niri("windows")), key=lambda w: w["id"])
@@ -65,10 +65,10 @@ try:
     look(1); r.key("ctrl+w", 1); ok("closing the last tab of a window closes it", len(windows()) == 1 and p.poll() is None, names()); shut = json.loads((data / "closed.json").read_text()); ok("and it is remembered once", [t["url"].replace(base, "") for t in shut].count("/6") == 1, shut[-3:])
     r.key("ctrl+shift+w", 1.2); ok("closing the last window ends the program", gone(p), names())
     # an agent works in the first window
-    (data / "session.json").unlink(); m = Mcp(r, port); p = r.start(base + "/1"); assert r.wait(lambda: "browser" in m("browsers"), 14); time.sleep(0.8)
+    (data / "session.json").unlink(); m = Mcp(r, port); p = r.start(base + "/1"); assert r.wait(lambda: "Trævl" in m("browsers"), 14); time.sleep(0.8)
     got = text(m, "open", url=base + "/3", job="Reading"); r.key("ctrl+n", 1.2); addr(r, base + "/2"); mine = later(m, "ask_user", question="Go on?"); time.sleep(0.8); look(0); r.key("ctrl+shift+w", 1.2); r.shot("9-agent"); words = said(r)
     ok("a window where an agent works asks before it closes", "Page 3" in got and len(windows()) == 2 and "agent" in words, (got, names(), words)); time.sleep(0.3); r.click(*ANYWAY, pause=1.2); r.shot("9-closed"); ok("then it stops the agent", len(windows()) == 1 and r.wait(lambda: mine, 5) and "stopped" in mine[0], (names(), mine))
-    two = Mcp(r, port); r.wait(lambda: "browser" in two("browsers"), 8); got = text(two, "open", url=base + "/4", job="Another"); time.sleep(1.2); r.shot("9-again"); ok("a new one brings its window back", "Page 4" in got and len(windows()) == 2, (got, names())); r.key("ctrl+q", 1.5); r.shot("9-end"); ok("and everything still ends", gone(p), names())
+    two = Mcp(r, port); r.wait(lambda: "Trævl" in two("browsers"), 8); got = text(two, "open", url=base + "/4", job="Another"); time.sleep(1.2); r.shot("9-again"); ok("a new one brings its window back", "Page 4" in got and len(windows()) == 2, (got, names())); r.key("ctrl+q", 1.5); r.shot("9-end"); ok("and everything still ends", gone(p), names())
     done(r)
 finally:
     for x in (m, two):

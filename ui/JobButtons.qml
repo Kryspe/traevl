@@ -1,5 +1,5 @@
 import QtQuick
-import browser
+import traevl
 
 // Pause, stop and tidy up a job.
 Row {

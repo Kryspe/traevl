@@ -14,7 +14,7 @@ s = Site({"/shop": "<title>Shop</title><button>Add to cart</button><a href=/pay 
 free = socket.socket(); free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]; free.close()
 base = f"http://main.localhost:{s.port}"
 r = Rig(47, settings={"welcomed": True}); mcp = None
-session = lambda: (r.dir / "data/browser/session.json").read_text()
+session = lambda: (r.dir / "data/traevl/session.json").read_text()
 def ref(text, name):
     m = re.search(r"\[([a-z]{4}\d+)\][^\n]*" + name, text)
     if not m: print("no", name, "in:", text[:900], flush=True)
@@ -27,7 +27,7 @@ def answers(n, seconds=6):
     t = threading.Thread(target=read, daemon=True); t.start(); t.join(seconds); return got
 try:
     Mcp(r, port).p.stdin.close(); time.sleep(0.5)   # prepares the folder
-    r.start(base + "/a"); mcp = Mcp(r, port); r.wait(lambda: "browser" in mcp("browsers"), 14)
+    r.start(base + "/a"); mcp = Mcp(r, port); r.wait(lambda: "Trævl" in mcp("browsers"), 14)
     old = ref(mcp("open", url=base + "/shop") + mcp("snapshot"), "Add to cart"); mcp("navigate", url=base + "/pay", tabId=mcp.json("tabs")[0]["id"])
     got = mcp("click", ref=old); ok("a ref from the page before hits nothing", "stale" in got and mcp.json("tabs")[0]["title"] == "Pay", got)
     mcp("navigate", url=base + "/form", tabId=mcp.json("tabs")[0]["id"]); snap = mcp("snapshot"); mcp("type", ref=ref(snap, "Message"), text="one"); mcp("press", ref=ref(snap, "Message"), key="Enter"); mcp("press", key="Shift+Enter")
@@ -51,9 +51,9 @@ try:
     # something is written on a page
     r.key("ctrl+t"); addr(r, base + "/dirty"); r.click(600, 300); r.type("my essay"); r.key("ctrl+w", 0.8); r.shot("4-stays"); time.sleep(2); ok("a page with something unsaved doesn't just close", "/dirty" in session()); r.key("ctrl+t"); addr(r, base + "/b"); r.key("ctrl+q", 1.5); r.shot("5-stays"); ok("nor does the browser", r.browser.poll() is None)
     r.key("ctrl+t"); addr(r, base + "/a"); time.sleep(1.8); more = session().count('"url"'); r.key("ctrl+w", 0.25); time.sleep(1.8); ok("a page with nothing to lose closes at once", session().count('"url"') == more - 1, (more, session()))
-    r.key("ctrl+shift+p", 3); r.shot("6-private"); (r.dir / "config/browser/settings.json").write_text('{"welcomed": true, "zoom": 125}'); before = (r.dir / "data/browser/history.json").read_text(); kept = lambda: {p.name: p.read_bytes() for p in (r.dir / "data/browser").glob("*.json") if p.name not in ("session.json", "history.json")}; files = kept(); r.key("ctrl+comma"); r.type("sign out"); time.sleep(0.6); r.shot("6-delete"); say = lambda: tuple(r.x.screen().root.get_image(560, 754, 1, 1, X.ZPixmap, 0xffffffff).data[:3]) != (0, 0, 0)
+    r.key("ctrl+shift+p", 3); r.shot("6-private"); (r.dir / "config/traevl/settings.json").write_text('{"welcomed": true, "zoom": 125}'); before = (r.dir / "data/traevl/history.json").read_text(); kept = lambda: {p.name: p.read_bytes() for p in (r.dir / "data/traevl").glob("*.json") if p.name not in ("session.json", "history.json")}; files = kept(); r.key("ctrl+comma"); r.type("sign out"); time.sleep(0.6); r.shot("6-delete"); say = lambda: tuple(r.x.screen().root.get_image(560, 754, 1, 1, X.ZPixmap, 0xffffffff).data[:3]) != (0, 0, 0)
     r.click(990, 255, pause=0.8); r.shot("6-asked"); asked = say(); r.click(900, 754, pause=1); did = not say()
-    r.shot("6-after"); r.key("ctrl+q", 2); after = (r.dir / "data/browser/history.json").read_text(); ok("deleting everything in a private window changes nothing of the normal one", asked and did and r.saved().get("zoom") == 125 and all(h["url"] in after for h in json.loads(before)) and not (r.dir / "data/browser/forget-sites").exists() and kept() == files, (asked, did, r.saved(), [n for n in files if kept().get(n) != files[n]]))
+    r.shot("6-after"); r.key("ctrl+q", 2); after = (r.dir / "data/traevl/history.json").read_text(); ok("deleting everything in a private window changes nothing of the normal one", asked and did and r.saved().get("zoom") == 125 and all(h["url"] in after for h in json.loads(before)) and not (r.dir / "data/traevl/forget-sites").exists() and kept() == files, (asked, did, r.saved(), [n for n in files if kept().get(n) != files[n]]))
     # two pages object: the user hears of both and decides once. A tab that closes at the same moment holds nothing up
     r.key("ctrl+t"); addr(r, base + "/dirty"); r.click(600, 300); r.type("my letter"); r.key("ctrl+t"); addr(r, base + "/a"); r.key("ctrl+w", 0); r.key("ctrl+q", 4.5); r.shot("7-asked"); alive = r.browser.poll() is None
     r.click(882, 755, pause=4); ok("closing everything waits for one yes to all of them", alive and r.browser.poll() is not None); done(r)

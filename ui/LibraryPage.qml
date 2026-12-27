@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 // Bookmarks, history and downloads.
 Rectangle {

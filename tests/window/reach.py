@@ -7,7 +7,7 @@ P["/pop"] = "<title>Pop</title><script>setTimeout(() => open('/4'), 300)</script
 P["/words"] = "<title>Words</title>" + "<p>needle</p>" * 3
 s = Site(P); base = f"http://main.localhost:{s.port}"
 P["/"] = "<title>Front</title>front"
-r = Rig(60, settings={"welcomed": True, "startWith": "tabs", "bookmarksBar": True}); data = r.dir / "data/browser"; data.mkdir(parents=True, exist_ok=True)
+r = Rig(60, settings={"welcomed": True, "startWith": "tabs", "bookmarksBar": True}); data = r.dir / "data/traevl"; data.mkdir(parents=True, exist_ok=True)
 (data / "history.json").write_text(json.dumps([{"url": "http://www.mybank.cz/", "title": "Bank", "n": 9, "at": time.time() * 1000}]))
 (data / "bookmarks.json").write_text(json.dumps([{"title": "Third", "url": base + "/3", "folder": "Box"}, {"title": "Fourth", "url": base + "/4", "folder": "Box"}]))
 def shown(): r.key("ctrl+l", 0.1); r.key("ctrl+c", 0.15); text = subprocess.run(["wl-paste", "-n"], env=r.env, capture_output=True, text=True, timeout=5).stdout; r.key("esc", 0.15); return text.replace(base, "")

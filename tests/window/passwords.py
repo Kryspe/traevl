@@ -29,8 +29,8 @@ esac
 def new(n, **more):
     r = Rig(n, keyring=True, path=str(bin), settings={"welcomed": True, **more}); (r.dir / "dcli-status").write_text("Logged in: No\n"); return r
 def signed_in(r): (r.dir / "dcli-status").write_text("Logged in: Yes\nLogin: x@example.com\nLocked: No\n")
-def kept(r, user, at=None): return subprocess.run(["/usr/bin/secret-tool", "lookup", "application", "browser", "kind", "login", "host", at or host, "user", user], env=r.env, capture_output=True, text=True).stdout
-def drafts(r): return re.findall(r"attribute.user = (.*not saved yet.*)", (lambda p: p.stdout + p.stderr)(subprocess.run(["/usr/bin/secret-tool", "search", "--all", "application", "browser", "kind", "login"], env=r.env, capture_output=True, text=True)))
+def kept(r, user, at=None): return subprocess.run(["/usr/bin/secret-tool", "lookup", "application", "traevl", "kind", "login", "host", at or host, "user", user], env=r.env, capture_output=True, text=True).stdout
+def drafts(r): return re.findall(r"attribute.user = (.*not saved yet.*)", (lambda p: p.stdout + p.stderr)(subprocess.run(["/usr/bin/secret-tool", "search", "--all", "application", "traevl", "kind", "login"], env=r.env, capture_output=True, text=True)))
 def states(): return [json.loads(x[4]) for x in s.seen if x[2] == "/state"]
 def posts(): return [urllib.parse.unquote_plus(x[4].decode()) for x in s.seen if x[2] == "/in" and x[0] == "POST"]
 def tone(r, x, y): return tuple(r.x.screen().root.get_image(x, y, 1, 1, X.ZPixmap, 0xffffffff).data[:3])
@@ -67,7 +67,7 @@ try:
     # a question about one account outlives signing in with another
     addr(r, base + "/login"); sign_in(r, "alice", "Alice-1"); r.shot("15-alice"); addr(r, base + "/login"); sign_in(r, "new@x.cz", strong); r.shot("15-bob"); r.click(*SAVE); time.sleep(0.9); ok("a question about one account outlives another one", kept(r, "alice") == "Alice-1" and kept(r, "new@x.cz") == strong, (kept(r, "alice"), kept(r, "new@x.cz") == strong))
     addr(r, base + "/login"); sign_in(r, "carol", strong); addr(r, base + "/login"); sign_in(r, "new@x.cz", strong); r.shot("15-same"); r.click(*SAVE); time.sleep(0.9); ok("even when both have the same password", kept(r, "carol") == strong, kept(r, "carol") == strong)
-    for user in ("two@x.cz", "three@x.cz", "four@x.cz", "alice", "carol"): subprocess.run(["/usr/bin/secret-tool", "clear", "application", "browser", "kind", "login", "host", host, "user", user], env=r.env)
+    for user in ("two@x.cz", "three@x.cz", "four@x.cz", "alice", "carol"): subprocess.run(["/usr/bin/secret-tool", "clear", "application", "traevl", "kind", "login", "host", host, "user", user], env=r.env)
     r.key("ctrl+q"); r.browser.wait(8); r.start(base + "/login")
     r.key("ctrl+comma"); time.sleep(0.5); r.type("saved pass"); time.sleep(0.6); r.shot("16-settings")
     r.click(1235, 285, pause=0.7); r.click(880, 755); time.sleep(0.8); ok("a login can be removed", kept(r, "me") == "" and kept(r, "new@x.cz") == strong)

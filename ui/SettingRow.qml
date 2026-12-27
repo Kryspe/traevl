@@ -3,7 +3,7 @@ import QtQuick.Controls.Basic
 import QtQuick.Dialogs
 import QtQuick.Layouts
 import QtWebEngine
-import browser
+import traevl
 
 // One row of the settings, drawn by its type. Without a type it is a switch.
 Item {
