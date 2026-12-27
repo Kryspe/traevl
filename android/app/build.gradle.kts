@@ -8,7 +8,7 @@ val key = System.getenv("TRAEVL_KEYSTORE")
 
 android {
     namespace = "io.github.kryspe.traevl"
-    compileSdk = 37
+    compileSdk { version = release(37) { minorApiLevel = 2 } }
     defaultConfig {
         applicationId = "io.github.kryspe.traevl"
         minSdk = 29
