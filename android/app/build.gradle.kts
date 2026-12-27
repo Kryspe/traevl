@@ -13,8 +13,8 @@ android {
         applicationId = "io.github.kryspe.traevl"
         minSdk = 29
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 3
+        versionName = "0.3.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
     // the engine is large, so every kind of processor gets an APK of its own
