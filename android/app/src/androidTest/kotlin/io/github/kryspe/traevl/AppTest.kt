@@ -2,6 +2,7 @@ package io.github.kryspe.traevl
 
 import android.content.Intent
 import android.net.Uri
+import android.os.SystemClock
 import android.provider.MediaStore
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -40,17 +41,22 @@ class AppTest {
     }
 
     private fun shot(name: String) { phone.waitForIdle(); Thread.sleep(700); pictures?.let { phone.takeScreenshot(File(it, "$name.png")) } }
-    private fun see(what: BySelector, wait: Long = 15000): UiObject2 = phone.wait(Until.findObject(what), wait) ?: run {
+    /** The test tool remembers what it saw. A page that has got its text since then would stay empty for it. */
+    private fun look(what: BySelector): UiObject2? { InstrumentationRegistry.getInstrumentation().uiAutomation.clearCache(); return phone.findObject(what) }
+    private fun see(what: BySelector, wait: Long = 15000): UiObject2 {
+        val end = SystemClock.uptimeMillis() + wait
+        while (true) { look(what)?.let { return it }; if (SystemClock.uptimeMillis() > end) break; Thread.sleep(150) }
         shot("missing-${test.methodName}"); pictures?.let { phone.dumpWindowHierarchy(File(it, "missing-${test.methodName}.xml")) }
         throw AssertionError("not on the screen: $what")
     }
     private fun text(words: String) = see(By.textContains(words))
     private fun tap(name: String) = see(By.desc(name)).click()
     private fun line(name: String) = see(By.text(name)).click()
+    /** The hint is a label inside the field. */
+    private fun field(hint: String) = see(By.clazz("android.widget.EditText").hasDescendant(By.desc(hint)))
     private fun go(address: String) {
         (phone.findObject(By.text("Search or address")) ?: see(By.text(java.util.regex.Pattern.compile("127\\.0\\.0\\.1|find\\.example")))).click()
-        val field = see(By.desc("Search or type an address"))
-        field.text = address
+        field("Search or type an address").text = address
         phone.pressEnter()
     }
 
@@ -65,7 +71,7 @@ class AppTest {
 
         // find on the page
         tap("Menu"); line("Find on the page")
-        see(By.desc("Find on the page")).text = "water"
+        field("Find on the page").text = "water"
         see(By.text(java.util.regex.Pattern.compile("1/\\d")))
         shot("find")
         tap("Close")
@@ -126,16 +132,16 @@ class AppTest {
         tap("Menu"); line("Ask AI")
         if (phone.wait(Until.hasObject(By.text("Connect an AI")), 5000) && phone.findObject(By.text("Your own server")) == null) see(By.text("Connect an AI").clickable(false)).let { phone.findObjects(By.text("Connect an AI")).last().click() }
         line("Your own server")
-        see(By.desc("http://192.168.1.10:11434/v1")).text = "http://example.com/v1"
+        field("http://192.168.1.10:11434/v1").text = "http://example.com/v1"
         line("Show its models")
         text("Without encryption")
         see(By.text("http://example.com/v1")).text = "http://127.0.0.1:${site.port}/v1"
-        see(By.desc("Key, if the server wants one")).text = "a-secret-key"
+        field("Key, if the server wants one").text = "a-secret-key"
         line("Show its models")
         line("pond-model")
         text("is connected")
         tap("Menu"); line("Ask AI")
-        see(By.desc("Ask pond-model")).text = "Why?"
+        field("Ask pond-model").text = "Why?"
         tap("Send")
         text("Ice is lighter than water")
         shot("ask")
