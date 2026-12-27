@@ -138,6 +138,11 @@ While a job given here runs, it costs one `claude` and one `node` process, toget
 
 ## On the phone
 
+<p align="center">
+  <img src=".github/readme/phone.webp" width="96%" alt="Four phone screens: the start page with the knot, an answer of the AI about ice, the menu over an article, and the settings"><br>
+  <sub>Three times iPhone, and Android on the right</sub>
+</p>
+
 | | Android | iPhone |
 | --- | --- | --- |
 | Engine | Firefox (GeckoView) | Safari (WebKit), as Apple wants |

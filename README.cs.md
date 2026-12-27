@@ -129,6 +129,11 @@ Rizikové kroky se poznávají podle slov na tlačítku v devíti jazycích a po
 
 ## V telefonu
 
+<p align="center">
+  <img src=".github/readme/phone.webp" width="96%" alt="Čtyři obrazovky telefonu: úvodní stránka s uzlem, odpověď AI o ledu, nabídka nad článkem a nastavení"><br>
+  <sub>Třikrát iPhone, vpravo Android</sub>
+</p>
+
 | | Android | iPhone |
 | --- | --- | --- |
 | Jádro | Firefox (GeckoView) | Safari (WebKit), jak to chce Apple |
