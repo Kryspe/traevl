@@ -54,6 +54,15 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     private(set) var started = false
     /// Whether the rules for blocking are in force. No page is loaded before that.
     private(set) var ready = false
+    /// Shared by all tabs, and kept alive by two views that never load anything: the engine hands the blocker's lists over to it once,
+    /// so a new tab is blocked from its first request.
+    private let content = Web.scripts(), secretContent = Web.scripts()
+    @ObservationIgnored private var keepers: [WKWebView] = []
+    private static func scripts() -> WKUserContentController {
+        let c = WKUserContentController()
+        c.addUserScript(WKUserScript(source: "Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, enumerable: true, configurable: true })", injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
+        return c
+    }
     /// Why nothing can be blocked, if uBlock Origin Lite didn't start.
     private(set) var bare: String?
     var notice: Notice?
@@ -94,8 +103,15 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
             blocker = context
             controller.didOpenWindow(self)
             controller.didFocusWindow(self)
+            keepers = [false, true].map { priv in
+                let c = WKWebViewConfiguration()
+                if priv { c.websiteDataStore = .nonPersistent() }
+                c.webExtensionController = controller
+                c.userContentController = priv ? secretContent : content
+                return WKWebView(frame: .zero, configuration: c)
+            }
             context.loadBackgroundContent { _ in }
-            await rules()
+            await rules(context)
         } catch { bare = error.localizedDescription }
         ready = true
         if let current { wake(current) }
@@ -104,37 +120,21 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         }
     }
 
-    /// Waits until the rules are in force. The engine doesn't say when, so a page of our own asks for two scripts, one that the
-    /// lists block and a harmless one. The addresses are made up and end in this app: when only the harmless one arrives, it blocks.
-    private func rules() async {
-        let c = WKWebViewConfiguration(), check = Check()
-        c.websiteDataStore = .nonPersistent()
-        c.webExtensionController = controller
-        c.setURLSchemeHandler(check, forURLScheme: "traevl-check")
-        let view = WKWebView(frame: .zero, configuration: c)
-        // with the lists turned off it would never be blocked, so after such a start the next one doesn't wait long
-        let store = UserDefaults.standard, wait: Double = store.bool(forKey: "unblocked") ? 3 : store.bool(forKey: "blocked before") ? 8 : 40
-        let from = Date.now, end = from.addingTimeInterval(wait)
-        var blocked = false
-        while !blocked, Date.now < end {
-            check.asked = []
-            view.loadHTMLString("<script src='/adasync.js'></script><script src='/plain.js'></script>", baseURL: URL(string: "traevl-check://x/"))
-            repeat { try? await Task.sleep(for: .milliseconds(80)) } while !check.asked.contains("/plain.js") && Date.now < end
-            blocked = check.asked == ["/plain.js"]
-            if !blocked { try? await Task.sleep(for: .milliseconds(200)) }
+    /// Waits until the blocker's lists are in force. The engine doesn't say when, but it keeps them in a file once they are compiled:
+    /// that takes a while at the very first start, and later the file is there at once.
+    private func rules(_ context: WKWebExtensionContext) async {
+        let file = URL.libraryDirectory.appending(path: "WebKit/\(Bundle.main.bundleIdentifier!)/WebExtensions/Default/\(context.uniqueIdentifier)/DeclarativeNetRequestContentRuleList.data")
+        // shortcut: the place of the file is the engine's own business. If it ever moves, one start waits 40 s and the next ones 2.
+        let store = UserDefaults.standard, from = Date.now, end = from.addingTimeInterval(store.bool(forKey: "no lists") ? 2 : 40)
+        var there = false
+        while true {
+            there = FileManager.default.fileExists(atPath: file.path)
+            if there || Date.now > end { break }
+            try? await Task.sleep(for: .milliseconds(100))
         }
-        log.notice("rules in force: \(blocked), after \(Date.now.timeIntervalSince(from)) s, last asked for \(check.asked.sorted().joined(separator: " "), privacy: .public)")
-        store.set(!blocked, forKey: "unblocked")
-        if blocked { store.set(true, forKey: "blocked before") }
-    }
-    private final class Check: NSObject, WKURLSchemeHandler {
-        var asked: Set<String> = []
-        func webView(_ view: WKWebView, start task: any WKURLSchemeTask) {
-            asked.insert(task.request.url!.path())
-            task.didReceive(URLResponse(url: task.request.url!, mimeType: "text/javascript", expectedContentLength: 0, textEncodingName: nil))
-            task.didFinish()
-        }
-        func webView(_ view: WKWebView, stop task: any WKURLSchemeTask) {}
+        try? await Task.sleep(for: .milliseconds(300))      // the engine still hands the lists over to the pages
+        store.set(!there, forKey: "no lists")
+        log.notice("lists ready: \(there), after \(Date.now.timeIntervalSince(from)) s")
     }
 
     // MARK: tabs
@@ -204,7 +204,7 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
             c.allowsInlineMediaPlayback = true
             c.mediaTypesRequiringUserActionForPlayback = .audio
             c.preferences.isElementFullscreenEnabled = true
-            c.userContentController.addUserScript(WKUserScript(source: "Object.defineProperty(Navigator.prototype, 'globalPrivacyControl', { get: () => true, enumerable: true, configurable: true })", injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
+            c.userContentController = tab.priv ? secretContent : content
         }
         let view = WKWebView(frame: UIScreen.main.bounds, configuration: c)
         view.navigationDelegate = self

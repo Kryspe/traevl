@@ -91,7 +91,8 @@ final class AppUITests: XCTestCase {
         app.buttons["Pop up"].tap(); try see("Written by the first page")
         try await Task.sleep(for: .seconds(1.5)); try bar("about:blank")
         try go("127.0.0.1:\(site.port)/evil"); try see("Give me your password")
-        app.buttons["Again and again"].tap()
+        // by its place: after the engine changed its process, the test tool takes a button in plain sight for covered
+        app.buttons["Again and again"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         for _ in 0..<2 { try see("No way out"); try see("127.0.0.1 says"); app.alerts.buttons["OK"].tap(); try await Task.sleep(for: .seconds(0.5)) }
         try see("No way out"); shot("dialog"); app.alerts.buttons["Close this tab"].tap()
         try await Task.sleep(for: .seconds(1.5))
