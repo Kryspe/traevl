@@ -13,6 +13,9 @@ final class AddressTests: XCTestCase {
         XCTAssertEqual(Address.shown("https://bank.example@evil.example/"), "evil.example")
         XCTAssertEqual(Address.shown("https://www.xn--pple-43d.com/"), "xn--pple-43d.com")
         XCTAssertEqual(Address.shown("https://www.a.example:8080/x?y#z"), "a.example")
+        XCTAssertEqual(Address.shown("blob:https://evil.example/1"), "blob:https://evil.example/1")
+        XCTAssertTrue(Address.sameSite("https://a.example/1", "https://a.example/2#x"))
+        for other in ["http://a.example/1", "https://a.example:4443/1", "https://b.example/1", "about:blank"] { XCTAssertFalse(Address.sameSite("https://a.example/1", other)); XCTAssertFalse(Address.sameSite(other, "https://a.example/1")) }
     }
     @MainActor func testKeysGoOnlyWhereTheyBelong() {
         let own = Ask.services.last!, theirs = Ask.services[0]

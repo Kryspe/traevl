@@ -26,9 +26,17 @@ enum Address {
         service.replacingOccurrences(of: "%s", with: words.addingPercentEncoding(withAllowedCharacters: plain) ?? "")
     }
 
+    /// Whether two addresses belong to the same site, down to the port.
+    static func sameSite(_ a: String, _ b: String) -> Bool {
+        guard let a = URL(string: a), let b = URL(string: b), a.host() != nil else { return false }
+        return a.scheme == b.scheme && a.host() == b.host() && a.port == b.port
+    }
+
     /// What the bar shows. The engine turns letters that aren't Latin into their plain form (xn--…), so no name of a page can look like another.
+    /// An address without a name is shown as it is, never as what the page calls itself.
     static func shown(_ url: String) -> String {
         let host = URL(string: url)?.host(percentEncoded: false) ?? ""
+        if host.isEmpty { return String(url.prefix(200)) }
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 }

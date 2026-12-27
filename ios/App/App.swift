@@ -29,13 +29,14 @@ struct Browser: View {
             ZStack(alignment: .top) {
                 c.bg.ignoresSafeArea()
                 if let tab, let failed = tab.failed { Failed(tab: tab, why: failed) }
-                else if let view = tab?.view, tab?.home == false { PageView(view: view).ignoresSafeArea(.keyboard) }
+                else if let view = tab?.view, tab?.home == false { PageView(view: view) }
                 else if tab?.home == true { Home(tab: tab) { sheet = .address } }
                 else { VStack(spacing: 14) { ProgressView().tint(c.accent); if !web.ready { Text("Getting uBlock Origin Lite ready…").font(.subheadline).foregroundStyle(c.faint) } }.frame(maxHeight: .infinity) }
                 if web.bare != nil, tab?.home == false { Text("Ads aren't blocked: uBlock Origin Lite didn't start.").font(.footnote).padding(12).frame(maxWidth: .infinity).background(c.raised) }
             }
             Bar(tab: tab) { sheet = $0 }
         }
+        .ignoresSafeArea(.keyboard)     // the bar stays under it, or it would cover the field that somebody writes in
         .foregroundStyle(c.text).background(c.surface.ignoresSafeArea())
         .overlay(alignment: .bottom) { if let n = web.notice { NoticeView(n: n).padding(.horizontal, 14).padding(.bottom, 74) } }
         // private tabs aren't in the picture that the phone takes for the list of apps
@@ -52,6 +53,7 @@ struct Browser: View {
                 case .settings: Settings()
                 }
             }.environment(\.c, c)
+                .overlay { if phase != .active, web.tabs.contains(where: \.priv) { c.bg.ignoresSafeArea() } }
         }
     }
 }
@@ -102,12 +104,12 @@ private struct Bar: View {
     var body: some View {
         let away = tab == nil || tab!.home
         HStack(spacing: 2) {
-            Icon("chevron.left", "Back") { tab?.view?.goBack() }.disabled(tab?.back != true).opacity(tab?.back == true ? 1 : 0.35)
+            Icon("chevron.left", "Back") { if let tab { Web.shared.back(tab) } }.disabled(tab?.canGoBack != true).opacity(tab?.canGoBack == true ? 1 : 0.35)
             Button { show(.address) } label: {
                 HStack(spacing: 8) {
                     if tab?.priv == true { Image(systemName: "eyeglasses").foregroundStyle(c.accent).accessibilityLabel("Private") }
                     if !away, tab!.url.hasPrefix("http:"), tab!.failed == nil { Text("Not secure").font(.footnote).foregroundStyle(c.bad) }
-                    Text(away ? "Search or address" : Address.shown(tab!.url).isEmpty ? tab!.title : Address.shown(tab!.url)).lineLimit(1).foregroundStyle(away ? c.faint : c.text)
+                    Text(away ? "Search or address" : Address.shown(tab!.url)).lineLimit(1).foregroundStyle(away ? c.faint : c.text)
                 }.frame(maxWidth: .infinity, minHeight: 44).padding(.horizontal, 12).background(c.raised, in: .rect(cornerRadius: 14)).contentShape(.rect)
             }.accessibilityIdentifier("address")
             Button { show(.tabs) } label: { Text("\(min(Web.shared.tabs.count, 99))").font(.footnote.weight(.semibold)).frame(width: 25, height: 25).overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(c.text, lineWidth: 1.8)).frame(width: 46, height: 48).contentShape(.rect) }.accessibilityLabel("Tabs: \(Web.shared.tabs.count)")
@@ -195,7 +197,7 @@ private struct Menu: View {
             HStack {
                 Icon("chevron.right", "Forward") { tab?.view?.goForward(); dismiss() }.disabled(tab?.forward != true).opacity(tab?.forward == true ? 1 : 0.35)
                 Spacer()
-                Icon(loading ? "xmark" : "arrow.clockwise", loading ? "Stop" : "Load again") { if loading { tab?.view?.stopLoading() } else { tab?.view?.reload() }; dismiss() }.disabled(!page)
+                Icon(loading ? "xmark" : "arrow.clockwise", loading ? "Stop" : "Load again") { if loading { tab?.view?.stopLoading() } else if let tab { web.reload(tab) }; dismiss() }.disabled(!page)
                 Spacer()
                 Icon(marked ? "star.fill" : "star", marked ? "Remove the bookmark" : "Bookmark") { Store.shared.mark(tab!.url, tab!.title); web.say(marked ? "Bookmark removed" : "Bookmarked"); dismiss() }.disabled(!page)
                 Spacer()

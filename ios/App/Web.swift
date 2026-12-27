@@ -5,6 +5,7 @@ import WebKit
 @MainActor @Observable final class Tab: NSObject, Identifiable, WKWebExtensionTab {
     let id = UUID()
     let priv: Bool
+    /// The address of what is on the screen, not of what is still on its way: otherwise a page could stand under a foreign name.
     var url: String
     var title: String
     var progress = 1.0
@@ -16,7 +17,12 @@ import WebKit
     @ObservationIgnored var saved: Data?
     @ObservationIgnored var used = Date.now
     @ObservationIgnored var watching: [NSKeyValueObservation] = []
+    /// Windows that the page opened in a row, and when the last one was closed.
+    @ObservationIgnored var windows = 0
+    @ObservationIgnored var closed = Date.distantPast
     var home: Bool { url.isEmpty }
+    /// Behind a message about an error the page from before is still there.
+    var canGoBack: Bool { failed == nil ? back : view?.backForwardList.currentItem != nil }
 
     init(_ url: String = "", title: String = "", priv: Bool = false, saved: Data? = nil) { self.url = url; self.title = title; self.priv = priv; self.saved = saved }
 
@@ -140,9 +146,14 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     }
     func go(_ typed: String) {
         guard let tab = current else { open(typed); return }
-        tab.url = Address.toURL(typed, Store.shared.searchURL)
-        tab.saved = nil; tab.failed = nil
-        if let view = tab.view, let url = URL(string: tab.url) { view.load(URLRequest(url: url)) } else { wake(tab) }
+        let to = Address.toURL(typed, Store.shared.searchURL)
+        guard let view = tab.view, let url = URL(string: to) else { tab.url = to; tab.saved = nil; tab.failed = nil; wake(tab); return }
+        if tab.failed != nil { tab.failed = nil; tab.url = view.backForwardList.currentItem?.url.absoluteString ?? to }
+        view.load(URLRequest(url: url))
+    }
+    func reload(_ tab: Tab) { if tab.failed == nil { tab.view?.reload() } else { go(tab.url) } }
+    func back(_ tab: Tab) {
+        if tab.failed != nil, let page = tab.view?.backForwardList.currentItem { tab.failed = nil; tab.url = page.url.absoluteString } else { tab.view?.goBack() }
     }
     func select(_ tab: Tab) {
         let before = current
@@ -175,7 +186,8 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         guard ready, tab.view == nil, !tab.home, let url = URL(string: tab.url) else { return }
         let own = blocker.flatMap { url.scheme == $0.baseURL.scheme ? $0.webViewConfiguration : nil }
         let view = make(tab, own ?? WKWebViewConfiguration(), fresh: own == nil)
-        if let saved = tab.saved { view.interactionState = saved } else { view.load(URLRequest(url: url)) }
+        if let saved = tab.saved { view.interactionState = saved }
+        if view.backForwardList.currentItem == nil { view.load(URLRequest(url: url)) }      // new, or what was kept holds no page
     }
 
     private func make(_ tab: Tab, _ c: WKWebViewConfiguration, fresh: Bool) -> WKWebView {
@@ -199,7 +211,7 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
         #endif
         tab.view = view
         tab.watching = [
-            view.observe(\.url) { [weak tab] v, _ in MainActor.assumeIsolated { if let u = v.url?.absoluteString, u != "about:blank" { tab?.url = u; Web.shared.changed(tab, .URL); if !v.isLoading { Web.shared.visited(tab) } } } },
+            view.observe(\.url) { [weak tab] v, _ in MainActor.assumeIsolated { if let tab, tab.failed == nil, let u = v.url?.absoluteString, Address.sameSite(u, tab.url) { tab.url = u; Web.shared.changed(tab, .URL); if !v.isLoading { Web.shared.visited(tab) } } } },
             view.observe(\.title) { [weak tab] v, _ in MainActor.assumeIsolated { tab?.title = v.title ?? ""; Web.shared.changed(tab, .title); if let tab, !tab.priv { Store.shared.name(tab.url, tab.title) } } },
             view.observe(\.estimatedProgress) { [weak tab] v, _ in MainActor.assumeIsolated { tab?.progress = v.estimatedProgress } },
             view.observe(\.isLoading) { [weak tab] v, _ in MainActor.assumeIsolated { if !v.isLoading { tab?.progress = 1 }; Web.shared.changed(tab, .loading) } },
@@ -241,7 +253,7 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     func keepNow() {
         keeping?.cancel()
         guard started else { return }
-        Store.shared.write("tabs.json", tabs.filter { !$0.priv && $0.url.hasPrefix("http") }.map { Kept(url: $0.url, title: $0.title, state: $0.view?.interactionState as? Data ?? $0.saved, current: $0 === current) })
+        Store.shared.write("tabs.json", tabs.filter { !$0.priv && $0.url.hasPrefix("http") }.map { Kept(url: $0.url, title: $0.title, state: $0.failed != nil ? nil : $0.view?.interactionState as? Data ?? $0.saved, current: $0 === current) })
     }
     private func keep() {
         keeping?.cancel()
@@ -264,7 +276,10 @@ extension Web: WKNavigationDelegate {
         preferences.preferredContentMode = tab(of: view)?.desktop == true ? .desktop : .mobile
         if action.shouldPerformDownload { return (.download, preferences) }
         guard let url = action.request.url, let scheme = url.scheme?.lowercased() else { return (.cancel, preferences) }
-        if ["http", "https", "about", "blob", "data", "webkit-extension"].contains(scheme) { return (.allow, preferences) }
+        // "allow" alone opens the app of a site instead, and tells it what was opened in a private tab. Two more is WebKit's value for
+        // "allow, but no app", which has no name in its interface. Firefox does the same
+        if ["http", "https"].contains(scheme) { return (WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow, preferences) }
+        if ["about", "blob", "data", "webkit-extension"].contains(scheme) { return (.allow, preferences) }
         // another app only after a touch, and only on the user's word
         if action.navigationType == .linkActivated, scheme != "file", scheme != "javascript" { say("This page wants to open another app", "Open") { UIApplication.shared.open(url) } }
         return (.cancel, preferences)
@@ -276,7 +291,7 @@ extension Web: WKNavigationDelegate {
     func webView(_ view: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) { download.delegate = self }
     func webView(_ view: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) { download.delegate = self }
 
-    func webView(_ view: WKWebView, didCommit navigation: WKNavigation!) { guard let tab = tab(of: view) else { return }; tab.failed = nil; visited(tab) }
+    func webView(_ view: WKWebView, didCommit navigation: WKNavigation!) { guard let tab = tab(of: view) else { return }; tab.failed = nil; tab.url = view.url?.absoluteString ?? "about:blank"; changed(tab, .URL); visited(tab) }
     func webView(_ view: WKWebView, didFinish navigation: WKNavigation!) { keep() }
     func webView(_ view: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: any Error) {
         let e = error as NSError
@@ -295,14 +310,11 @@ extension Web: WKNavigationDelegate {
         default: e.localizedDescription
         }
     }
-    func webViewWebContentProcessDidTerminate(_ view: WKWebView) {
-        guard let tab = tab(of: view) else { return }
-        if tab === current { say("The page stopped", "Load again") { tab.view?.reload() } } else { sleep(tab) }
-    }
+    // a page whose process ended is loaded again by WebKit, as long as webViewWebContentProcessDidTerminate isn't here
     func webView(_ view: WKWebView, respondTo challenge: URLAuthenticationChallenge) async -> (URLSession.AuthChallengeDisposition, URLCredential?) {
         let space = challenge.protectionSpace
         guard [NSURLAuthenticationMethodHTTPBasic, NSURLAuthenticationMethodHTTPDigest, NSURLAuthenticationMethodNTLM].contains(space.authenticationMethod), challenge.previousFailureCount < 3 else { return (.performDefaultHandling, nil) }
-        guard let given = await Dialog.signIn(space.host) else { return (.cancelAuthenticationChallenge, nil) }
+        guard let tab = tab(of: view), tab === current, let given = await Dialog.signIn(space.host) else { return (.cancelAuthenticationChallenge, nil) }
         return (.useCredential, URLCredential(user: given.0, password: given.1, persistence: .forSession))
     }
 }
@@ -310,16 +322,25 @@ extension Web: WKNavigationDelegate {
 extension Web: WKUIDelegate {
     func webView(_ view: WKWebView, createWebViewWith c: WKWebViewConfiguration, for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
         guard let from = tab(of: view) else { return nil }
-        let tab = Tab(action.request.url?.absoluteString ?? "", priv: from.priv)
+        let tab = Tab("about:blank", priv: from.priv)
         add(tab)
         let made = make(tab, c, fresh: false)
         select(tab)
         return made
     }
     func webViewDidClose(_ view: WKWebView) { if let tab = tab(of: view) { close(tab) } }
-    func webView(_ view: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async { _ = await Dialog.show("\(frame.securityOrigin.host) says", message, yes: "OK", no: nil) }
-    func webView(_ view: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool { await Dialog.show("\(frame.securityOrigin.host) asks", message, yes: "OK", no: "Cancel") != nil }
-    func webView(_ view: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? { await Dialog.show("\(frame.securityOrigin.host) asks", prompt, yes: "OK", no: "Cancel", fields: [("", defaultText ?? "", false)])?.first }
+    func webView(_ view: WKWebView, runJavaScriptAlertPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async { _ = await window(view, frame, "says", message, no: nil) }
+    func webView(_ view: WKWebView, runJavaScriptConfirmPanelWithMessage message: String, initiatedByFrame frame: WKFrameInfo) async -> Bool { await window(view, frame, "asks", message) != nil }
+    func webView(_ view: WKWebView, runJavaScriptTextInputPanelWithPrompt prompt: String, defaultText: String?, initiatedByFrame frame: WKFrameInfo) async -> String? { await window(view, frame, "asks", prompt, fields: [("", defaultText ?? "", false)])?.first }
+    private func window(_ view: WKWebView, _ frame: WKFrameInfo, _ does: String, _ message: String, no: String? = "Cancel", fields: [(String, String, Bool)] = []) async -> [String]? {
+        // a page behind the one in front can't ask: it would look as if the one in front did
+        guard let tab = tab(of: view), tab === current else { return nil }
+        if Date.now.timeIntervalSince(tab.closed) > 2 { tab.windows = 0 }
+        tab.windows += 1
+        defer { tab.closed = .now }
+        // some pages open one window after another, so that nobody gets away
+        return await Dialog.show("\(frame.securityOrigin.host) \(does)", message, yes: "OK", no: no, fields: fields, leave: tab.windows > 2 ? { self.close(tab) } : nil)
+    }
 }
 
 extension Web: WKDownloadDelegate {
@@ -376,21 +397,23 @@ extension Web: WKWebExtensionControllerDelegate, WKWebExtensionWindow {
         while let next = c?.presentedViewController, !next.isBeingDismissed { c = next }
         return c
     }
-    static func close() { top?.dismiss(animated: true) }
+    static func close() { if !(top is UIAlertController) { top?.dismiss(animated: true) } }
     static func share(_ what: [Any]) {
         let sheet = UIActivityViewController(activityItems: what, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = top?.view
         top?.present(sheet, animated: true)
     }
     /// What was written, or nil when the user said no.
-    static func show(_ title: String, _ message: String?, yes: String, no: String?, fields: [(String, String, Bool)] = []) async -> [String]? {
+    static func show(_ title: String, _ message: String?, yes: String, no: String?, fields: [(String, String, Bool)] = [], leave: (() -> Void)? = nil) async -> [String]? {
         guard let top else { return nil }
         return await withCheckedContinuation { done in
             let box = UIAlertController(title: title, message: message, preferredStyle: .alert)
             for (hint, text, secret) in fields { box.addTextField { $0.placeholder = hint; $0.text = text; $0.isSecureTextEntry = secret } }
             if let no { box.addAction(UIAlertAction(title: no, style: .cancel) { _ in done.resume(returning: nil) }) }
             box.addAction(UIAlertAction(title: yes, style: .default) { [weak box] _ in done.resume(returning: box?.textFields?.map { $0.text ?? "" } ?? []) })
+            if let leave { box.addAction(UIAlertAction(title: "Close this tab", style: .destructive) { _ in done.resume(returning: nil); leave() }) }
             top.present(box, animated: true)
+            if box.presentingViewController == nil { done.resume(returning: nil) }     // something else is just coming or going
         }
     }
     static func signIn(_ host: String) async -> (String, String)? {

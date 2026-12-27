@@ -21,6 +21,10 @@ final class AppUITests: XCTestCase {
         if !it.waitForExistence(timeout: 20) { shot("missing"); XCTFail("no button: \(name)", line: line); throw XCTSkip("the rest needs it") }
         it.tap()
     }
+    @MainActor private func bar(_ name: String, line: UInt = #line) throws {
+        let it = app.buttons["address"]
+        XCTAssertTrue(it.label.contains(name), "the bar says \(it.label), not \(name)", line: line)
+    }
     @MainActor private func go(_ address: String) throws {
         app.buttons["address"].tap()
         let field = app.textFields["Search or type an address"]
@@ -70,6 +74,25 @@ final class AppUITests: XCTestCase {
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         try await Task.sleep(for: .seconds(1))
         try go("http://127.0.0.1:9/"); try see("refused the connection"); shot("error")
+        // behind the message the page from before is still there
+        try tap("Back"); try see("Why ponds freeze"); try bar("127.0.0.1")
+    }
+
+    /// What bad pages try. The bar has to tell the truth, and there is always a way out.
+    @MainActor func testTricks() async throws {
+        try go("127.0.0.1:\(site.port)/evil"); try see("Give me your password", 60)
+        app.buttons["Pretend"].tap()        // it leaves for an address that never answers
+        try await Task.sleep(for: .seconds(2.5))
+        XCTAssertTrue(site.asked.contains("/never"), "nothing was asked")
+        try see("Give me your password"); try bar("127.0.0.1")
+        app.buttons["Pop up"].tap(); try see("Written by the first page")
+        try await Task.sleep(for: .seconds(1.5)); try bar("about:blank")
+        try go("127.0.0.1:\(site.port)/evil"); try see("Give me your password")
+        app.buttons["Again and again"].tap()
+        for _ in 0..<2 { try see("No way out"); try see("127.0.0.1 says"); app.alerts.buttons["OK"].tap(); try await Task.sleep(for: .seconds(0.5)) }
+        try see("No way out"); shot("dialog"); app.alerts.buttons["Close this tab"].tap()
+        try await Task.sleep(for: .seconds(1.5))
+        XCTAssertFalse(app.alerts.firstMatch.exists, "the tab is still there")
     }
 
     @MainActor func testAsk() async throws {
@@ -130,6 +153,8 @@ final class Site: @unchecked Sendable {
         switch path {
         case "/": text = Self.ponds
         case "/two": text = "<title>Second</title><meta name=viewport content='width=device-width'><h1>This is the second page</h1>"
+        case "/never": return      // no answer, ever
+        case "/evil": text = Self.evil.replacingOccurrences(of: "PORT", with: "\(port)")
         case "/secret": text = "<title>Secret</title><meta name=viewport content='width=device-width'><h1>Nobody knows</h1>"
         case "/plain.js": type = "text/javascript"; text = "document.getElementById('plain').textContent = 'script: loaded'"
         case "/adasync.js": type = "text/javascript"; text = "document.getElementById('ad').textContent = 'ad: shown'"
@@ -142,6 +167,12 @@ final class Site: @unchecked Sendable {
         let bytes = Data(text.utf8)
         c.send(content: Data("HTTP/1.1 \(code)\r\nContent-Type: \(type)\r\nContent-Length: \(bytes.count)\r\nCache-Control: no-store\r\n\(more)Connection: close\r\n\r\n".utf8) + bytes, completion: .contentProcessed { _ in c.cancel() })
     }
+    private static let evil = """
+    <!doctype html><title>Evil</title><meta name=viewport content="width=device-width"><style>button{font-size:22px;display:block;margin:20px}</style><h1>Give me your password</h1>
+    <button onclick="location='http://localhost:PORT/never'">Pretend</button>
+    <button onclick="w=open('about:blank');w.document.write('<title>Bank</title><h1>Written by the first page</h1>');w.location='http://localhost:PORT/never'">Pop up</button>
+    <button onclick="while(true)alert('No way out')">Again and again</button>
+    """
     private static let ponds = """
     <!doctype html><html lang=en><title>Ponds</title><meta name=viewport content="width=device-width"><style>body{font:18px/1.6 serif;margin:24px;background:#f6f4ee;color:#222}h1{font-size:28px;line-height:1.2}</style>
     <h1>Why ponds freeze from the top</h1><p>Most liquids get heavier as they cool. Water does so only down to four degrees Celsius. Below that it grows lighter again.</p>
