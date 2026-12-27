@@ -14,7 +14,9 @@ import org.json.JSONObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TestName
 import org.junit.runner.RunWith
 import java.io.File
 import java.net.InetAddress
@@ -29,6 +31,8 @@ class AppTest {
     private val pictures = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
     private val site = Site()
 
+    @get:Rule val test = TestName()
+
     @Before fun start() {
         phone.setOrientationNatural()
         app.startActivity(app.packageManager.getLaunchIntentForPackage(app.packageName)!!.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
@@ -36,7 +40,10 @@ class AppTest {
     }
 
     private fun shot(name: String) { phone.waitForIdle(); Thread.sleep(700); pictures?.let { phone.takeScreenshot(File(it, "$name.png")) } }
-    private fun see(what: BySelector, wait: Long = 15000): UiObject2 = phone.wait(Until.findObject(what), wait) ?: run { shot("missing"); throw AssertionError("not on the screen: $what") }
+    private fun see(what: BySelector, wait: Long = 15000): UiObject2 = phone.wait(Until.findObject(what), wait) ?: run {
+        shot("missing-${test.methodName}"); pictures?.let { phone.dumpWindowHierarchy(File(it, "missing-${test.methodName}.xml")) }
+        throw AssertionError("not on the screen: $what")
+    }
     private fun text(words: String) = see(By.textContains(words))
     private fun tap(name: String) = see(By.desc(name)).click()
     private fun line(name: String) = see(By.text(name)).click()
