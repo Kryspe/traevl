@@ -310,7 +310,7 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Promise YouTube without ads. uBlock Origin's rules for it are used, but YouTube keeps changing and a few of uBlock's methods need a real extension.
 - Open every page: with the PDF viewer on, the engine freezes on a few, such as adblock-tester.com. Close the tab, or turn PDF files off in Settings → Websites.
 - Run on Windows or macOS. The desktop version is only tested on Linux.
-- On phones: the apps were tested on emulated phones, not yet for long on real ones.
+- On phones: the apps were tested on emulated phones, not yet on real ones.
 
 ## Work on it
 

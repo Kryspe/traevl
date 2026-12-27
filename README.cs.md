@@ -301,7 +301,7 @@ U stylu slouží stejně `/* @match https://example.com/* */`. Bez něj platí v
 - Slíbit YouTube bez reklam. Pravidla uBlock Originu používá, ale YouTube se pořád mění.
 - Otevřít úplně každou stránku. Se zapnutým prohlížečem PDF jádro na několika zamrzne, třeba na adblock-tester.com.
 - Běžet na Windows nebo macOS. Verze pro počítač je vyzkoušená jen na Linuxu.
-- V telefonech: aplikace jsou vyzkoušené na emulovaných telefonech, na skutečných zatím ne dlouhodobě.
+- V telefonech: aplikace jsou vyzkoušené na emulovaných telefonech, na skutečných zatím ne.
 
 ## Vývoj
 
