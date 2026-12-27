@@ -2,6 +2,7 @@ package io.github.kryspe.traevl
 
 import android.content.ContentValues
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.net.Uri
 import android.os.Environment
 import android.os.Handler
@@ -85,6 +86,8 @@ object Web {
             .build()
         val r = GeckoRuntime.create(host.applicationContext, settings)
         runtime = r
+        // tests read pages the way a screen reader does. In the app that people get, the engine sees by itself whether one is on
+        if ((host.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE) != 0) r.settings.forceEnableAccessibility = true
         // no page before the blocker: otherwise the first one would load with all its ads
         extension("ublock", "uBlock0@raymondhill.net") { ext ->
             blocker = ext

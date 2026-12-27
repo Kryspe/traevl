@@ -173,7 +173,7 @@ final class Site: @unchecked Sendable {
     private static let evil = """
     <!doctype html><title>Evil</title><meta name=viewport content="width=device-width"><style>button{font-size:22px;display:block;margin:20px}</style><h1>Give me your password</h1>
     <button onclick="location='http://localhost:PORT/never'">Pretend</button>
-    <button onclick="w=open('about:blank');w.document.write('<title>Bank</title><h1>Written by the first page</h1>');w.location='http://localhost:PORT/never'">Pop up</button>
+    <button onclick="w=window.open('about:blank');w.document.write('<title>Bank</title><h1>Written by the first page</h1>');w.location='http://localhost:PORT/never'">Pop up</button>
     <button onclick="while(true)alert('No way out')">Again and again</button>
     """
     private static let ponds = """
