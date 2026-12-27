@@ -56,6 +56,12 @@ class AppTest {
         throw AssertionError("not on the screen: $what")
     }
     private fun text(words: String) = see(By.textContains(words))
+    /** The page is there and knows its place on the screen. Right after it has loaded, the engine still counts from the top of the phone. */
+    private fun page(words: String) {
+        text(words)
+        val end = SystemClock.uptimeMillis() + 15000
+        while (look(By.clazz("android.webkit.WebView"))?.visibleBounds?.top == 0) { assertTrue("the page doesn't know its place", SystemClock.uptimeMillis() < end); Thread.sleep(200) }
+    }
     private fun tap(name: String) = see(By.desc(name)).click()
     private fun line(name: String) = see(By.text(name)).click()
     /** The hint is a label inside the field. */
@@ -92,7 +98,7 @@ class AppTest {
         shot("menu-after")
 
         // a list, which the app has to draw
-        see(By.textContains("Carp")).click()
+        see(By.res("fishes")).click()
         line("Pike")
         text("chosen: pike")
 
@@ -164,13 +170,13 @@ class AppTest {
     /** What bad pages try. The bar has to tell the truth, and there is always a way out. */
     @Test fun tricks() {
         fun bar(name: String) = assertTrue("the bar doesn't say $name", phone.hasObject(By.text(name)))
-        go("127.0.0.1:${site.port}/evil")
+        go("127.0.0.1:${site.port}/evil"); page("Give me your password")
         line("Pretend"); Thread.sleep(2500)      // it leaves for an address that never answers
         assertTrue("nothing was asked", "/never" in site.asked)
         text("Give me your password"); bar("127.0.0.1")
-        go("127.0.0.1:${site.port}/evil"); text("Give me your password")
+        go("127.0.0.1:${site.port}/evil"); page("Give me your password")
         line("Pop up"); text("Written by the first page"); Thread.sleep(1500); bar("about:blank")
-        see(By.descStartsWith("Tabs")).click(); line("Evil")
+        see(By.descStartsWith("Tabs")).click(); line("Evil"); page("Give me your password")
         line("Again and again")
         repeat(2) { text("No way out"); see(By.text("127.0.0.1 says")); line("OK"); Thread.sleep(500) }
         text("No way out"); shot("dialog"); see(By.text(java.util.regex.Pattern.compile("close this tab", java.util.regex.Pattern.CASE_INSENSITIVE))).click()
@@ -179,7 +185,7 @@ class AppTest {
 
     @Test fun fromAnotherApp() {
         app.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://127.0.0.1:${site.port}/two")).setPackage(app.packageName).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        text("This is the second page")
+        page("This is the second page")
     }
 }
 
@@ -229,7 +235,7 @@ private class Site {
 <h1>Why ponds freeze from the top</h1><p>Most liquids get heavier as they cool. Water does so only down to four degrees Celsius. Below that it grows lighter again.</p>
 <p>In autumn the cold water sinks and the warmer rises, until the whole pond has four degrees. After that the coldest water stays on the surface, and that is where the ice begins.</p>
 <p><a href="/two">The second page</a></p><p><a href="/ponds.csv">Save the file</a></p>
-<p><select onchange="document.getElementById('fish').textContent='chosen: '+this.value"><option value=carp>Carp</option><option value=pike>Pike</option></select> <span id=fish></span></p>
+<p><select id=fishes onchange="document.getElementById('fish').textContent='chosen: '+this.value"><option value=carp>Carp</option><option value=pike>Pike</option></select> <span id=fish></span></p>
 <p id=plain>script: waiting</p><p id=ad>ad: waiting</p><script src="/plain.js"></script><script src="/adasync.js" onerror="document.getElementById('ad').textContent='ad: blocked'"></script></html>"""
     }
 }
