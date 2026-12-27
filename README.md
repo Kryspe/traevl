@@ -4,17 +4,18 @@
 
 <h1 align="center">Trævl</h1>
 
-<p align="center">A light web browser that blocks ads, keeps your tabs and talks to <strong>your own</strong> AI.</p>
+<p align="center">A light web browser that blocks ads, keeps your tabs and talks to <strong>your own</strong> AI.<br>For Linux, Android and iPhone.</p>
 
 <p align="center">
   <a href="#install"><strong>Install</strong></a> ·
+  <a href="#on-the-phone">On the phone</a> ·
   <a href="#ask-ai">Ask AI</a> ·
   <a href="#agents">Agents</a> ·
   <a href="#everything-it-does">Everything it does</a> ·
   <a href="#what-it-cant-do">What it can't do</a>
 </p>
 
-*Trævl* is Danish for a thread or a fibre. Pages are drawn by Chromium through Qt WebEngine. Everything around them, from the tabs to the password list, is written in Rust and QML, and there is no account, no telemetry and no company behind it.
+*Trævl* is Danish for a thread or a fibre. Pages are drawn by Chromium through Qt WebEngine. Everything around them, from the tabs to the password list, is written in Rust and QML. The [phone versions](#on-the-phone) are apps of their own with the same look. There is no account, no telemetry and no company behind it.
 
 It is a young project made by one person. Read [What it can't do](#what-it-cant-do) before you make it your only browser.
 
@@ -24,8 +25,8 @@ It is a young project made by one person. Read [What it can't do](#what-it-cant-
 </p>
 
 <p align="center">
-  <img src=".github/readme/agents.webp" width="44%" alt="The list of agents with a finished job: three laptops, the best one in bold">
-  <img src=".github/readme/split.webp" width="44%" alt="Two pages side by side, an article and a plan for a trip"><br>
+  <img src=".github/readme/agents.webp" width="44%" alt="The list of agents with a finished job: two laptops, the best one in bold, and what is still missing">
+  <img src=".github/readme/split.webp" width="44%" alt="Two pages side by side, an article and a shop"><br>
   <img src=".github/readme/reader.webp" width="44%" alt="The reader: only the text of the article on a dark background">
   <img src=".github/readme/settings.webp" width="44%" alt="Settings with a search field and a few rows"><br>
   <sub>A job done by an agent, two pages side by side, the reader and the settings. All pages in the pictures are made up.</sub>
@@ -70,6 +71,25 @@ To only try it, run `cargo run --release`.
 </details>
 
 Security updates of the engine come with your distribution's Qt WebEngine package, so keep it updated.
+
+### Android
+
+Android 10 or newer. Download the app in the phone and open the file:
+
+- **[traevl-android-arm64.apk](https://github.com/Kryspe/traevl/releases/latest/download/traevl-android-arm64.apk)** for nearly every phone of the last years
+- [traevl-android-arm32.apk](https://github.com/Kryspe/traevl/releases/latest/download/traevl-android-arm32.apk) if the phone says that the first one doesn't fit
+
+The phone asks once whether your present browser may install apps. For a new version download the file again, your tabs and bookmarks stay. The app doesn't look for new versions itself, so watch the [releases](https://github.com/Kryspe/traevl/releases): they also bring the security fixes of the engine.
+
+### iPhone
+
+iOS 18.6 or newer. It isn't in the App Store, so **[traevl-iphone.ipa](https://github.com/Kryspe/traevl/releases/latest/download/traevl-iphone.ipa)** has to be signed with your own Apple account. [AltStore](https://altstore.io) and [Sideloadly](https://sideloadly.io) do that from Windows and macOS, [xtool](https://github.com/xtool-org/xtool) from Linux too:
+
+```sh
+xtool install --usb traevl-iphone.ipa
+```
+
+With a free Apple account the signature lasts seven days, then install it again over the old one. Don't delete the app before that, or your tabs and bookmarks go with it.
 
 ## Coming from another browser
 
@@ -116,7 +136,21 @@ While a job given here runs, it costs one `claude` and one `node` process, toget
 
 </details>
 
+## On the phone
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Engine | Firefox (GeckoView) | Safari (WebKit), as Apple wants |
+| Blocking | the complete uBlock Origin | uBlock Origin Lite |
+| Ask AI | your key, or a server in your network | the same |
+| Tabs, private tabs, bookmarks, history, find, downloads | yes | yes |
+| Opens links from other apps | yes, as the main browser | no, Apple has to approve every such app |
+
+The address bar is at the bottom, where the thumb is. Agents, split view, the reader and the password list are only on the computer, and nothing is synchronised between your devices.
+
 ## Everything it does
+
+This is the version for the computer.
 
 <details>
 <summary><b>Privacy and blocking</b> · 9</summary>
@@ -271,6 +305,7 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Promise YouTube without ads. uBlock Origin's rules for it are used, but YouTube keeps changing and a few of uBlock's methods need a real extension.
 - Open every page: with the PDF viewer on, the engine freezes on a few, such as adblock-tester.com. Close the tab, or turn PDF files off in Settings → Websites.
 - Run on Windows or macOS. The desktop version is only tested on Linux.
+- On phones: the apps were tested on emulated phones, not yet for long on real ones.
 
 ## Work on it
 
@@ -282,8 +317,17 @@ tests/window/run.sh     # clicks through the real window on a hidden desktop, 30
 
 `src/ai.rs` talks to the AI services, `src/blocker.rs` blocks requests, `src/store.rs` keeps files, `src/vault.rs` and `src/logins.js` handle passwords, `Main.qml` is the window and `ui/` its parts. A new setting is one line in `ui/Cfg.qml` and one in `ui/SettingsPage.qml`.
 
+The phone apps are in `android/` (Kotlin, Jetpack Compose) and `ios/` (Swift, SwiftUI). GitHub builds both after every change and uses them on an emulated phone:
+
+```sh
+android/ublock.sh && gradle -p android assembleArm64Debug           # needs the Android SDK and Gradle 9.9
+ios/ublock.sh && xcodegen generate --spec ios/project.yml           # needs a Mac with Xcode 26
+```
+
 ## Licences
 
-Trævl is free software under the [GNU GPL 3.0](LICENSE), because `assets/ublock.json` is made from uBlock Origin.
+Trævl is free software under the [GNU GPL 3.0](LICENSE), because `assets/ublock.json` is made from uBlock Origin. As an additional permission under section 7 of that licence, the Android app may be combined with Google's Play services libraries.
 
-Qt WebEngine and Chromium, CXX-Qt, uBlock Origin with its filters (GPL 3.0), EasyList and EasyPrivacy (GPL 3.0 or CC BY-SA 3.0), Brave's adblock-rust (MPL 2.0), the Public Suffix List (MPL 2.0, through the `addr` crate), Mozilla's Readability (Apache 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL). Their licences are in `assets/licenses`. `assets/ublock.json` is made from uBlock Origin by `tools/ublock.mjs`.
+Qt WebEngine and Chromium, CXX-Qt, uBlock Origin with its filters (GPL 3.0), EasyList and EasyPrivacy (GPL 3.0 or CC BY-SA 3.0), Brave's adblock-rust (MPL 2.0), the Public Suffix List (MPL 2.0, through the `addr` crate), Mozilla's Readability (Apache 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL). Their licences are in `assets/licenses`. `tools/ublock.mjs` makes `assets/ublock.json`.
+
+The Android app holds GeckoView (MPL 2.0), uBlock Origin (GPL 3.0), AndroidX and Kotlin (Apache 2.0), and `play-services-fido` from Google, which isn't free software: GeckoView needs it for security keys. The iPhone app holds uBlock Origin Lite (GPL 3.0). Both blockers are the unchanged releases of their author, taken at build time by `android/ublock.sh` and `ios/ublock.sh`.

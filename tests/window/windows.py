@@ -8,7 +8,7 @@ s = Site(P); base = f"http://main.localhost:{s.port}"
 r = Rig(61, settings={"welcomed": True, "startWith": "tabs"}); data = r.dir / "data/traevl"; ANYWAY, UNDO, GONE, CARD = (890, 755), (816, 762), (1134, 231), (800, 200)     # buttons in the message
 r.env["NIRI_SOCKET"] = str(next((r.dir / "run").glob("niri.*.sock")))
 def niri(*a): return subprocess.run(["niri", "msg", "-j", *a], env=r.env, capture_output=True, text=True, timeout=5).stdout
-def windows(): return sorted(json.loads(niri("windows")), key=lambda w: w["id"])
+def windows(): return sorted(({**w, "title": w["title"].removesuffix(" — Trævl")} for w in json.loads(niri("windows"))), key=lambda w: w["id"])
 def names(): return [w["title"] for w in windows()]
 def look(n): niri("action", "focus-window", "--id", str(windows()[n]["id"])); time.sleep(0.6)
 def session(): time.sleep(1.8); return [(t["url"].replace(base, ""), t.get("window", 0)) for t in json.loads((data / "session.json").read_text())]

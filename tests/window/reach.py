@@ -33,7 +33,7 @@ try:
     # a word with a dot that is no address
     s.seen.clear(); r.key("ctrl+l"); r.type("Main", True); time.sleep(1); r.shot("4-capital"); ok("a known address may begin with a capital letter", "/" in s.paths(), (s.paths(), shown()))
     addr(r, base + "/words"); r.key("ctrl+f"); r.type("needle"); time.sleep(0.5); r.shot("5-find"); count = grab(540, 95, 70, 34); r.key("f3", 0.5); r.shot("5-next"); ok("F3 goes to the next place", grab(540, 95, 70, 34) != count); r.key("esc")
-    page = grab(400, 0, 400, 30); r.key("ctrl+s", 1.2); r.shot("6-save"); ok("Ctrl+S asks where to save the page", grab(400, 0, 400, 30) != page); r.key("enter", 2); r.shot("6-saved"); found = [p.name for p in r.dir.rglob("*") if p.suffix in (".mhtml", ".part")]; ok("and it is there", found == ["Words.mhtml"], found)
+    page = grab(400, 0, 400, 30); r.key("ctrl+s"); ok("Ctrl+S asks where to save the page", r.wait(lambda: grab(400, 0, 400, 30) != page, 10)); time.sleep(1.5); r.shot("6-save"); r.key("enter"); files = lambda: [p.name for p in r.dir.rglob("*") if p.suffix in (".mhtml", ".part")]; r.wait(lambda: files() == ["Words.mhtml"], 8); r.shot("6-saved"); found = files(); ok("and it is there", found == ["Words.mhtml"], found)
     # a name that every object in JavaScript has
     addr(r, "constructor"); ok("any word can be searched for", "constructor" in shown() and "main." not in shown(), shown())
     for typed in ("mybank.cz", "myba"): addr(r, typed); ok(f"{typed} is opened encrypted, whatever the history says", shown().startswith("https://"), shown())

@@ -4,17 +4,18 @@
 
 <h1 align="center">Trævl</h1>
 
-<p align="center">Lehký webový prohlížeč, který blokuje reklamy, drží vaše karty pohromadě a mluví s <strong>vaší vlastní</strong> AI.</p>
+<p align="center">Lehký webový prohlížeč, který blokuje reklamy, drží vaše karty pohromadě a mluví s <strong>vaší vlastní</strong> AI.<br>Pro Linux, Android a iPhone.</p>
 
 <p align="center">
   <a href="#instalace"><strong>Instalace</strong></a> ·
+  <a href="#v-telefonu">V telefonu</a> ·
   <a href="#zeptat-se-ai">Zeptat se AI</a> ·
   <a href="#agenti">Agenti</a> ·
   <a href="#co-všechno-umí">Co všechno umí</a> ·
   <a href="#co-neumí">Co neumí</a>
 </p>
 
-*Trævl* je dánsky nitka nebo vlákno. Stránky vykresluje Chromium přes Qt WebEngine. Všechno kolem nich, od karet po seznam hesel, je napsané v Rustu a QML. Nepotřebujete žádný účet, nic se nikam nehlásí a nestojí za tím žádná firma.
+*Trævl* je dánsky nitka nebo vlákno. Stránky vykresluje Chromium přes Qt WebEngine. Všechno kolem nich, od karet po seznam hesel, je napsané v Rustu a QML. [Verze pro telefony](#v-telefonu) jsou samostatné aplikace se stejným vzhledem. Nepotřebujete žádný účet, nic se nikam nehlásí a nestojí za tím žádná firma.
 
 Je to mladý projekt jednoho člověka. Než si z něj uděláte jediný prohlížeč, přečtěte si, [co neumí](#co-neumí). Rozhraní je zatím jen v angličtině.
 
@@ -24,8 +25,8 @@ Je to mladý projekt jednoho člověka. Než si z něj uděláte jediný prohlí
 </p>
 
 <p align="center">
-  <img src=".github/readme/agents.webp" width="44%" alt="Seznam agentů s hotovou prací: tři notebooky, nejlepší je tučně">
-  <img src=".github/readme/split.webp" width="44%" alt="Dvě stránky vedle sebe, článek a plán výletu"><br>
+  <img src=".github/readme/agents.webp" width="44%" alt="Seznam agentů s hotovou prací: dva notebooky, nejlepší je tučně, a co ještě chybí">
+  <img src=".github/readme/split.webp" width="44%" alt="Dvě stránky vedle sebe, článek a obchod"><br>
   <img src=".github/readme/reader.webp" width="44%" alt="Čtečka: jen text článku na tmavém pozadí">
   <img src=".github/readme/settings.webp" width="44%" alt="Nastavení s vyhledáváním a několika řádky"><br>
   <sub>Práce hotová od agenta, dvě stránky vedle sebe, čtečka a nastavení. Všechny stránky na obrázcích jsou vymyšlené.</sub>
@@ -71,6 +72,25 @@ Jen na vyzkoušení stačí `cargo run --release`.
 
 Bezpečnostní opravy jádra přicházejí s balíčkem Qt WebEngine z vaší distribuce, proto ho aktualizujte.
 
+### Android
+
+Android 10 nebo novější. Stáhněte aplikaci v telefonu a soubor otevřete:
+
+- **[traevl-android-arm64.apk](https://github.com/Kryspe/traevl/releases/latest/download/traevl-android-arm64.apk)** pro téměř každý telefon z posledních let
+- [traevl-android-arm32.apk](https://github.com/Kryspe/traevl/releases/latest/download/traevl-android-arm32.apk), pokud telefon napíše, že první soubor není kompatibilní
+
+Telefon se jednou zeptá, jestli váš dosavadní prohlížeč smí instalovat aplikace. Novou verzi nainstalujete stejně, karty a záložky zůstanou. Aplikace nové verze sama nehledá, proto sledujte [vydání](https://github.com/Kryspe/traevl/releases): přinášejí i bezpečnostní opravy jádra.
+
+### iPhone
+
+iOS 18.6 nebo novější. V App Storu aplikace není, takže **[traevl-iphone.ipa](https://github.com/Kryspe/traevl/releases/latest/download/traevl-iphone.ipa)** musíte podepsat vlastním účtem Apple. Z Windows a macOS to umí [AltStore](https://altstore.io) a [Sideloadly](https://sideloadly.io), i z Linuxu [xtool](https://github.com/xtool-org/xtool):
+
+```sh
+xtool install --usb traevl-iphone.ipa
+```
+
+S bezplatným účtem Apple platí podpis sedm dní, potom aplikaci nainstalujte znovu přes tu starou. Předtím ji nemažte, přišli byste o karty a záložky.
+
 ## Přechod z jiného prohlížeče
 
 **Settings → General → Bring bookmarks and history from another browser** najde Firefox, LibreWolf, Zen, Floorp, Waterfox, Chrome, Chromium, Brave, Edge, Vivaldi a Operu. Čte kopii jejich souborů a nic v nich nemění. Složky záložek se přenesou taky.
@@ -107,7 +127,21 @@ Dokud je zapnuté *Let an agent run its own code on pages*, vidí kód agenta to
 
 Rizikové kroky se poznávají podle slov na tlačítku v devíti jazycích a podle obsahu formuláře. Neobvyklé tlačítko tedy může proklouznout.
 
+## V telefonu
+
+| | Android | iPhone |
+| --- | --- | --- |
+| Jádro | Firefox (GeckoView) | Safari (WebKit), jak to chce Apple |
+| Blokování | úplný uBlock Origin | uBlock Origin Lite |
+| Zeptat se AI | s vaším klíčem nebo serverem ve vaší síti | stejně |
+| Karty, soukromé karty, záložky, historie, hledání na stránce, stahování | ano | ano |
+| Otevírání odkazů z jiných aplikací | ano, jako hlavní prohlížeč | ne, každou takovou aplikaci musí schválit Apple |
+
+Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, čtečka a seznam hesel jsou jen v počítači a mezi zařízeními se nic nesynchronizuje.
+
 ## Co všechno umí
+
+Tohle je verze pro počítač.
 
 <details>
 <summary><b>Soukromí a blokování</b> · 9</summary>
@@ -262,6 +296,7 @@ U stylu slouží stejně `/* @match https://example.com/* */`. Bez něj platí v
 - Slíbit YouTube bez reklam. Pravidla uBlock Originu používá, ale YouTube se pořád mění.
 - Otevřít úplně každou stránku. Se zapnutým prohlížečem PDF jádro na několika zamrzne, třeba na adblock-tester.com.
 - Běžet na Windows nebo macOS. Verze pro počítač je vyzkoušená jen na Linuxu.
+- V telefonech: aplikace jsou vyzkoušené na emulovaných telefonech, na skutečných zatím ne dlouhodobě.
 
 ## Vývoj
 

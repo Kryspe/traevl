@@ -13,7 +13,7 @@ s = Site({"/shop": "<title>Shop</title><button>Add to cart</button><a href=/pay 
           "/dirty": "<title>Dirty</title><textarea id=t style='width:900px;height:500px'></textarea><script>onbeforeunload = e => { if (t.value) e.preventDefault() }</script>"})
 free = socket.socket(); free.bind(("127.0.0.1", 0)); port = free.getsockname()[1]; free.close()
 base = f"http://main.localhost:{s.port}"
-r = Rig(47, settings={"welcomed": True}); mcp = None
+r = Rig(47, settings={"welcomed": True, "agentAsk": "never"}); mcp = None
 session = lambda: (r.dir / "data/traevl/session.json").read_text()
 def ref(text, name):
     m = re.search(r"\[([a-z]{4}\d+)\][^\n]*" + name, text)
