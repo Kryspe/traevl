@@ -98,7 +98,12 @@ import org.mozilla.geckoview.GeckoView
 
 @Composable private fun Page(session: GeckoSession, modifier: Modifier) {
     val ground = c.bg
-    AndroidView({ GeckoView(it).apply { importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS; setAutofillEnabled(true) } }, modifier,
+    AndroidView({ GeckoView(it).apply {
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_YES_EXCLUDE_DESCENDANTS; setAutofillEnabled(true)
+        // the engine asks for its place on the screen when this is called, and Compose doesn't pass the call on to it. Without it
+        // everything that is placed on the screen, such as what a screen reader touches, is too high by the status bar
+        addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> v.gatherTransparentRegion(null) }
+    } }, modifier,
         update = { view -> if (view.session != session) { view.releaseSession(); view.coverUntilFirstPaint(ground.toArgb()); view.setSession(session) } }, onRelease = { it.releaseSession() })
 }
 
