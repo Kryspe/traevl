@@ -171,7 +171,7 @@ Tohle je verze pro počítač.
 - **Po restartu je všechno zpátky**, včetně Zpět a Vpřed u každé karty.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
-- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Kvůli baterii se dá vrátit na 60.
+- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Na baterii sám zpomalí na 60. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Každý web si pamatuje vlastní velikost.**

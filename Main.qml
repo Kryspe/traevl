@@ -88,6 +88,11 @@ ApplicationWindow {
     property var risky: root ? root.risky : []             // hosts opened in spite of a bad certificate
     readonly property bool distrusted: !!view?.badCert && !view.badCert.listed && !view.badCert.plain || risky.includes(host())
     property bool inspecting: false
+    // for Glide in src/webengine.h: what was used last to scroll, and whether pages may glide
+    property bool touchpad: Cfg.first.touchpad
+    onTouchpadChanged: Cfg.set("touchpad", touchpad)
+    property bool keying: false
+    readonly property bool glides: Cfg.v.smoothScroll
     property bool capturing: false     // the settings are waiting for a new shortcut
     property var webProfile: root ? root.webProfile : null
     property var closed: root ? root.closed : []

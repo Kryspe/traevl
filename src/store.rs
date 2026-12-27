@@ -37,6 +37,8 @@ pub mod qobject {
         fn page_first(keys: &QString);
         fn use_token(token: &QString);
         fn fastest_screen() -> f64;
+        fn let_touchpads_glide();
+        fn draw_slowly(on: bool);
     }
 
     unsafe extern "RustQt" {
@@ -144,6 +146,16 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "pageFirst"]
         fn page_first(self: &Store, keys: &QString);
+        /// As many pictures a second as the screen can show, or about 60.
+        #[qinvokable]
+        #[cxx_name = "drawFast"]
+        fn draw_fast(self: &Store, fast: bool);
+        #[qinvokable]
+        #[cxx_name = "hasTouchpad"]
+        fn has_touchpad(self: &Store) -> bool;
+        #[qinvokable]
+        #[cxx_name = "onBattery"]
+        fn on_battery(self: &Store) -> bool;
         #[qinvokable]
         #[cxx_name = "isDefault"]
         fn is_default(self: &Store) -> bool;
@@ -387,7 +399,7 @@ pub fn prepare() {
 /// shortcut: a faster screen that is plugged in later counts from the next start
 pub fn full_rate() -> Option<()> {
     let rate = qobject::fastest_screen();
-    if settings()["fullRate"] == false || !(61.0..=1000.0).contains(&rate) {
+    if !(61.0..=1000.0).contains(&rate) {
         return None;
     }
     const OLD: [i64; 2] = [0, 16_666]; // when it began, and microseconds from one picture to the next
@@ -416,6 +428,14 @@ pub fn full_rate() -> Option<()> {
         mprotect(page as *mut c_void, 4096, 1);
     }
     Some(())
+}
+
+fn power() -> PathBuf { env::var_os("TRAEVL_POWER").map_or("/sys/class/power_supply".into(), PathBuf::from) } // the tests have their own
+/// Whether the computer's own battery is being used up. Mice and headsets have one too.
+fn on_battery(power: &Path) -> bool {
+    let is = |dir: &Path, what: &str, value: &str| fs::read_to_string(dir.join(what)).is_ok_and(|text| text.trim() == value);
+    fs::read_dir(power).into_iter().flatten().flatten().map(|entry| entry.path())
+        .any(|dir| is(&dir, "type", "Battery") && !is(&dir, "scope", "Device") && is(&dir, "status", "Discharging"))
 }
 
 extern "C" {
@@ -794,6 +814,12 @@ impl qobject::Store {
 
     fn page_first(&self, keys: &QString) { qobject::page_first(keys) }
 
+    fn draw_fast(&self, fast: bool) { qobject::draw_slowly(!fast) }
+
+    fn has_touchpad(&self) -> bool { fs::read_to_string("/proc/bus/input/devices").is_ok_and(|list| list.to_lowercase().contains("touchpad")) }
+
+    fn on_battery(&self) -> bool { on_battery(&power()) }
+
     fn is_default(&self) -> bool {
         let out = Command::new("xdg-settings").args(["get", "default-web-browser"]).stderr(Stdio::null()).output();
         out.is_ok_and(|o| String::from_utf8_lossy(&o.stdout).trim() == format!("{NAME}.desktop"))
@@ -878,6 +904,23 @@ fn family(all: &[(u32, u32, u32)], root: u32) -> u32 {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn only_the_own_battery_counts() {
+        let dir = env::temp_dir().join(format!("traevl-power-{}", std::process::id()));
+        let put = |name: &str, files: &[(&str, &str)]| {
+            fs::create_dir_all(dir.join(name)).unwrap();
+            files.iter().for_each(|(file, text)| fs::write(dir.join(name).join(file), format!("{text}\n")).unwrap());
+        };
+        assert!(!on_battery(&dir)); // a desktop computer
+        put("mouse", &[("type", "Battery"), ("scope", "Device"), ("status", "Discharging")]);
+        put("AC0", &[("type", "Mains"), ("online", "1")]);
+        put("BAT0", &[("type", "Battery"), ("status", "Full")]);
+        assert!(!on_battery(&dir));
+        put("BAT0", &[("status", "Discharging")]);
+        assert!(on_battery(&dir));
+        fs::remove_dir_all(dir).unwrap();
+    }
 
     #[test]
     fn downloads_find_their_place() {

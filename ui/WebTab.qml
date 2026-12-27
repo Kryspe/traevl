@@ -75,7 +75,9 @@ WebEngineView {
     settings.autoLoadImages: Cfg.v.images
     settings.javascriptEnabled: Cfg.v.javascript
     settings.playbackRequiresUserGesture: !Cfg.v.autoplay
-    settings.scrollAnimatorEnabled: Cfg.v.smoothScroll
+    // what a page has at its beginning counts for fingers and wheels, what it has now counts for keys
+    // shortcut: after a change from mouse to touchpad or back, open pages keep the old way until they go to another site
+    settings.scrollAnimatorEnabled: Cfg.v.smoothScroll && (!win.touchpad || win.keying && !loading)
     settings.pdfViewerEnabled: Cfg.v.pdf
     settings.pluginsEnabled: Cfg.v.pdf
     settings.readingFromCanvasEnabled: Cfg.v.canvas

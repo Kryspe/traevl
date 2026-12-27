@@ -1,10 +1,13 @@
 // The parts of Qt WebEngine that neither QML nor CXX-Qt can reach. Everything else is in Rust.
 #pragma once
 #include <QtCore/QByteArray>
+#include <QtCore/QElapsedTimer>
+#include <QtCore/QHash>
 #include <QtCore/QMutex>
 #include <QtCore/QSet>
 #include <QtCore/QLibraryInfo>
 #include <QtCore/QPointer>
+#include <QtCore/QTimer>
 #include <QtGui/QGuiApplication>
 #include <QtGui/QHoverEvent>
 #include <QtGui/QMouseEvent>
@@ -20,6 +23,8 @@
 #include <QtWebEngineQuick/QtWebEngineQuick>
 #include <algorithm>
 #include <atomic>
+#include <cmath>
+#include <utility>
 
 inline std::atomic<bool> block_third_party_cookies{true};
 
@@ -146,6 +151,144 @@ inline void page_first(const QString &list) {
     }
     const QStringList keys = list.split(QLatin1Char('\n'), Qt::SkipEmptyParts);
     filter->keys = QSet<QString>(keys.begin(), keys.end());
+}
+
+// Two fingers on a touchpad. Qt tells the engine that they can't make a page glide, so it would stop dead when they lift. Here it goes on
+// from the speed they had and slows down, with one step for every picture. The window is told what is used to scroll (see WebTab.qml),
+// because the smoothing that suits a wheel or keys makes the page trail behind the fingers.
+class Glide : public QObject {
+    static constexpr double slowing = 325; // ms until about a third of the speed is left
+    struct Step { quint64 at; QPointF by; };
+    QList<Step> steps; // of the fingers, in 1/120 of a notch
+    QPointer<QQuickWindow> window;
+    QPointF spot, global, speed, gone; // `speed` at the beginning, per ms
+    QElapsedTimer clock;
+    QMetaObject::Connection pictures;
+    bool inverted = false, ours = false;
+
+    void send(QPoint by, Qt::ScrollPhase phase) {
+        if (!window)
+            return;
+        QWheelEvent event(spot, global, by / 12, by, Qt::NoButton, Qt::NoModifier, phase, inverted, Qt::MouseEventSynthesizedBySystem);
+        ours = true;
+        QCoreApplication::sendEvent(window, &event);
+        ours = false;
+    }
+    void stop() {
+        if (!pictures)
+            return;
+        disconnect(pictures);
+        pictures = {};
+        send({}, Qt::ScrollEnd);
+    }
+    void go() {
+        const double fading = std::exp(-clock.nsecsElapsed() / 1e6 / slowing);
+        const QPoint by = (speed * slowing * (1 - fading) - gone).toPoint();
+        gone += by;
+        if (!by.isNull())
+            send(by, Qt::ScrollUpdate);
+        if (!window || (speed * fading).manhattanLength() < 0.06)
+            stop();
+        else
+            window->update(); // also at the end of a page, where nothing moves
+    }
+    static void tell(QObject *window, const char *what, bool on) {
+        if (window->property(what).toBool() != on)
+            window->setProperty(what, on);
+    }
+    bool wheel(QQuickWindow *in, QWheelEvent *event) {
+        const bool fingers = event->phase() != Qt::NoScrollPhase;
+        tell(in, "touchpad", fingers);
+        tell(in, "keying", false);
+        if (event->phase() == Qt::ScrollUpdate) {
+            steps.append({event->timestamp(), QPointF(event->angleDelta())});
+            return false;
+        }
+        const auto last = std::exchange(steps, {});
+        // Ctrl zooms, and nobody wants that to go on by itself. Fingers that rested before they lifted want to stay where they are
+        if (event->phase() != Qt::ScrollEnd || last.isEmpty() || event->modifiers() || !in->property("glides").toBool() || event->timestamp() > last.last().at + 50)
+            return false;
+        QPointF sum;
+        quint64 since = event->timestamp();
+        for (const Step &step : last)
+            if (step.at + 100 >= event->timestamp()) {
+                sum += step.by;
+                since = std::min(since, step.at);
+            }
+        speed = sum / double(std::max<quint64>(event->timestamp() - since, 8));
+        // a little to the side is not meant
+        if (std::abs(speed.x()) < std::abs(speed.y()) / 2)
+            speed.setX(0);
+        else if (std::abs(speed.y()) < std::abs(speed.x()) / 2)
+            speed.setY(0);
+        if (speed.manhattanLength() < 0.4)
+            return false;
+        window = in;
+        spot = event->position();
+        global = event->globalPosition();
+        inverted = event->inverted();
+        gone = {};
+        clock.start();
+        pictures = connect(in, &QQuickWindow::afterAnimating, this, &Glide::go, Qt::QueuedConnection);
+        in->update();
+        return true; // the end comes when it has come to rest
+    }
+
+public:
+    bool eventFilter(QObject *object, QEvent *event) override {
+        const auto type = event->type();
+        if (ours || (type != QEvent::Wheel && type != QEvent::MouseMove && type != QEvent::MouseButtonPress && type != QEvent::KeyPress && type != QEvent::TouchBegin))
+            return false;
+        auto *in = qobject_cast<QQuickWindow *>(object);
+        if (!in)
+            return false;
+        // Qt says twice that the fingers have lifted
+        if (type == QEvent::Wheel && pictures && static_cast<QWheelEvent *>(event)->phase() == Qt::ScrollEnd)
+            return true;
+        if (type != QEvent::MouseMove || (static_cast<QMouseEvent *>(event)->position() - spot).manhattanLength() > 4)
+            stop();
+        if (type == QEvent::KeyPress) {
+            const int key = static_cast<QKeyEvent *>(event)->key();
+            if (key == Qt::Key_Space || (key >= Qt::Key_Home && key <= Qt::Key_PageDown))
+                tell(in, "keying", true);
+        }
+        return type == QEvent::Wheel && wheel(in, static_cast<QWheelEvent *>(event));
+    }
+};
+inline void let_touchpads_glide() { QCoreApplication::instance()->installEventFilter(new Glide); }
+
+// Draws the windows about 60 times a second, to save battery. The engine makes the next picture of a page only after the window has shown the
+// last one, so this slows down pages as well, also those that are open already.
+class Slowly : public QObject {
+    struct Window { qint64 drawn = -1000, due = 0; };
+    QHash<QObject *, Window> windows;
+    QElapsedTimer clock;
+
+public:
+    bool on = false;
+    Slowly() { clock.start(); }
+    bool eventFilter(QObject *object, QEvent *event) override {
+        if (!on || event->type() != QEvent::UpdateRequest || !object->isWindowType())
+            return false;
+        Window &window = windows[object];
+        const qint64 now = clock.elapsed();
+        if (now - window.drawn >= 13) { // a 60 Hz screen that is a little early shall not miss a picture
+            window.drawn = now;
+            return false;
+        }
+        if (window.due <= now) {
+            window.due = window.drawn + 16;
+            QTimer::singleShot(window.due - now, Qt::PreciseTimer, object, [object] { static_cast<QWindow *>(object)->requestUpdate(); });
+        }
+        return true;
+    }
+};
+inline void draw_slowly(bool on) {
+    static Slowly *filter = nullptr;
+    if (!filter && on)
+        QCoreApplication::instance()->installEventFilter(filter = new Slowly);
+    if (filter)
+        filter->on = on;
 }
 
 // Lets the window come to the front: a Wayland desktop wants proof that the user has just clicked something.
