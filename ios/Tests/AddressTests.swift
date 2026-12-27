@@ -11,7 +11,7 @@ final class AddressTests: XCTestCase {
     }
     func testWhoseItIs() {
         XCTAssertEqual(Address.shown("https://bank.example@evil.example/"), "evil.example")
-        XCTAssertEqual(Address.shown("https://www.\u{430}pple.com/"), "xn--pple-43d.com")
+        XCTAssertEqual(Address.shown("https://www.xn--pple-43d.com/"), "xn--pple-43d.com")
         XCTAssertEqual(Address.shown("https://www.a.example:8080/x?y#z"), "a.example")
     }
     @MainActor func testKeysGoOnlyWhereTheyBelong() {

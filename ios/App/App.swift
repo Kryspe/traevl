@@ -30,8 +30,8 @@ struct Browser: View {
                 c.bg.ignoresSafeArea()
                 if let tab, let failed = tab.failed { Failed(tab: tab, why: failed) }
                 else if let view = tab?.view, tab?.home == false { PageView(view: view).ignoresSafeArea(.keyboard) }
-                else if web.ready { Home(tab: tab) { sheet = .address } }
-                else { ProgressView().tint(c.accent).frame(maxHeight: .infinity) }
+                else if tab?.home == true { Home(tab: tab) { sheet = .address } }
+                else { VStack(spacing: 14) { ProgressView().tint(c.accent); if !web.ready { Text("Getting uBlock Origin Lite ready…").font(.subheadline).foregroundStyle(c.faint) } }.frame(maxHeight: .infinity) }
                 if web.bare != nil, tab?.home == false { Text("Ads aren't blocked: uBlock Origin Lite didn't start.").font(.footnote).padding(12).frame(maxWidth: .infinity).background(c.raised) }
             }
             Bar(tab: tab) { sheet = $0 }

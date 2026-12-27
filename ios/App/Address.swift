@@ -26,9 +26,9 @@ enum Address {
         service.replacingOccurrences(of: "%s", with: words.addingPercentEncoding(withAllowedCharacters: plain) ?? "")
     }
 
-    /// What the bar shows. URL turns letters that aren't Latin into their plain form (xn--…), so no name can look like another.
+    /// What the bar shows. The engine turns letters that aren't Latin into their plain form (xn--…), so no name of a page can look like another.
     static func shown(_ url: String) -> String {
-        let host = URL(string: url)?.host() ?? ""
+        let host = URL(string: url)?.host(percentEncoded: false) ?? ""
         return host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
     }
 }

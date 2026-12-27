@@ -41,6 +41,8 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     static let shared = Web()
     private(set) var tabs: [Tab] = []
     private(set) var current: Tab?
+    private(set) var started = false
+    /// Whether the rules for blocking are in force. No page is loaded before that.
     private(set) var ready = false
     /// Why nothing can be blocked, if uBlock Origin Lite didn't start.
     private(set) var bare: String?
@@ -66,7 +68,9 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     }
 
     func start() async {
-        guard !ready else { return }
+        guard !started else { return }
+        started = true
+        restore()
         do {
             guard let folder = Bundle.main.url(forResource: "ublock", withExtension: nil) else { throw URLError(.fileDoesNotExist) }
             let ext = try await WKWebExtension(resourceBaseURL: folder)
@@ -80,19 +84,45 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
             blocker = context
             controller.didOpenWindow(self)
             controller.didFocusWindow(self)
-            // the first pages wait for it, but not for ever
-            await withTaskGroup(of: Void.self) { group in
-                group.addTask { @MainActor in _ = try? await context.loadBackgroundContent() }
-                group.addTask { try? await Task.sleep(for: .seconds(8)) }
-                await group.next()
-                group.cancelAll()
-            }
+            context.loadBackgroundContent { _ in }
+            await rules()
         } catch { bare = error.localizedDescription }
         ready = true
-        restore()
+        if let current { wake(current) }
         NotificationCenter.default.addObserver(forName: UIApplication.didReceiveMemoryWarningNotification, object: nil, queue: .main) { _ in
             MainActor.assumeIsolated { for tab in Web.shared.tabs where tab !== Web.shared.current { Web.shared.sleep(tab) } }
         }
+    }
+
+    /// Waits until the rules are in force. The engine doesn't say when, so a page of our own asks for a script that the lists
+    /// block. Its address is a made-up one that ends in this app: while the script is still asked for, nothing is blocked yet.
+    private func rules() async {
+        let c = WKWebViewConfiguration(), check = Check()
+        c.websiteDataStore = .nonPersistent()
+        c.webExtensionController = controller
+        c.setURLSchemeHandler(check, forURLScheme: "traevl-check")
+        let view = WKWebView(frame: .zero, configuration: c)
+        // with the lists turned off it would never be blocked, so after such a start the next one doesn't wait long
+        let store = UserDefaults.standard, wait: Double = store.bool(forKey: "unblocked") ? 1 : store.bool(forKey: "blocked before") ? 8 : 40
+        let end = Date.now.addingTimeInterval(wait)
+        var blocked = false
+        while !blocked, Date.now < end {
+            check.asked = false
+            view.loadHTMLString("<script src='traevl-check://x/adasync.js'></script>", baseURL: URL(string: "traevl-check://x/"))
+            repeat { try? await Task.sleep(for: .milliseconds(60)) } while view.isLoading && Date.now < end
+            blocked = !check.asked && !view.isLoading
+        }
+        store.set(!blocked, forKey: "unblocked")
+        if blocked { store.set(true, forKey: "blocked before") }
+    }
+    private final class Check: NSObject, WKURLSchemeHandler {
+        var asked = false
+        func webView(_ view: WKWebView, start task: any WKURLSchemeTask) {
+            asked = true
+            task.didReceive(URLResponse(url: task.request.url!, mimeType: "text/javascript", expectedContentLength: 0, textEncodingName: nil))
+            task.didFinish()
+        }
+        func webView(_ view: WKWebView, stop task: any WKURLSchemeTask) {}
     }
 
     // MARK: tabs
@@ -210,7 +240,7 @@ struct Notice { let id = UUID(); let text: String; var action: String?; var act:
     /// Private tabs are never written down.
     func keepNow() {
         keeping?.cancel()
-        guard ready else { return }
+        guard started else { return }
         Store.shared.write("tabs.json", tabs.filter { !$0.priv && $0.url.hasPrefix("http") }.map { Kept(url: $0.url, title: $0.title, state: $0.view?.interactionState as? Data ?? $0.saved, current: $0 === current) })
     }
     private func keep() {

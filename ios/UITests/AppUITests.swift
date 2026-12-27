@@ -12,16 +12,16 @@ final class AppUITests: XCTestCase {
         await MainActor.run { app = XCUIApplication(); app.launch() }
     }
     @MainActor private func shot(_ name: String) { let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); a.name = name; a.lifetime = .keepAlways; add(a) }
-    @MainActor private func see(_ words: String, _ wait: TimeInterval = 20, line: UInt = #line) {
+    @MainActor private func see(_ words: String, _ wait: TimeInterval = 20, line: UInt = #line) throws {
         let it = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", words)).firstMatch
-        if !it.waitForExistence(timeout: wait) { shot("missing"); XCTFail("not on the screen: \(words)", line: line) }
+        if !it.waitForExistence(timeout: wait) { shot("missing"); XCTFail("not on the screen: \(words)", line: line); throw XCTSkip("the rest needs it") }
     }
-    @MainActor private func tap(_ name: String, line: UInt = #line) {
+    @MainActor private func tap(_ name: String, line: UInt = #line) throws {
         let it = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        if !it.waitForExistence(timeout: 20) { shot("missing"); XCTFail("no button: \(name)", line: line) }
+        if !it.waitForExistence(timeout: 20) { shot("missing"); XCTFail("no button: \(name)", line: line); throw XCTSkip("the rest needs it") }
         it.tap()
     }
-    @MainActor private func go(_ address: String) {
+    @MainActor private func go(_ address: String) throws {
         app.buttons["address"].tap()
         let field = app.textFields["Search or type an address"]
         XCTAssertTrue(field.waitForExistence(timeout: 10))
@@ -31,62 +31,57 @@ final class AppUITests: XCTestCase {
     @MainActor func testEveryday() async throws {
         XCTAssertTrue(app.buttons["address"].waitForExistence(timeout: 60))
         shot("home")
-        go("127.0.0.1:\(site.port)/")
-        see("Why ponds freeze from the top"); see("script: loaded")
-        // the rules of the blocker are made ready once, at the first start
-        let start = Date.now
-        while !app.staticTexts["ad: blocked"].waitForExistence(timeout: 2) {
-            if Date.now.timeIntervalSince(start) > 150 { shot("missing"); XCTFail("ads aren't blocked"); return }
-            tap("Menu"); tap("Load again")
-        }
-        print("BLOCKING after \(Int(Date.now.timeIntervalSince(start))) s, asked for ads \(site.asked.filter { $0.hasPrefix("/adasync") }.count) times")
+        try go("127.0.0.1:\(site.port)/")
+        try see("Why ponds freeze from the top", 60); try see("script: loaded")
+        // the page waited for the rules of the blocker, which are made once at the first start
+        try see("ad: blocked", 60)
+        XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for")
         shot("page")
 
         // from now on it has to block from the first page after a start
         try await Task.sleep(for: .seconds(2))
         app.terminate(); site.forget(); app.launch()
-        see("Why ponds freeze from the top", 60); see("ad: blocked")
-        print("AFTER A RESTART asked for ads \(site.asked.filter { $0.hasPrefix("/adasync") }.count) times")
+        try see("Why ponds freeze from the top", 60); try see("ad: blocked")
         XCTAssertFalse(site.asked.contains { $0.hasPrefix("/adasync") }, "an ad was asked for after a restart")
 
-        app.links["The second page"].tap(); see("This is the second page")
-        tap("Back"); see("Why ponds freeze")
-        tap("Menu"); shot("menu"); tap("Bookmark"); see("Bookmarked")
+        app.links["The second page"].tap(); try see("This is the second page")
+        try tap("Back"); try see("Why ponds freeze")
+        try tap("Menu"); shot("menu"); try tap("Bookmark"); try see("Bookmarked")
 
-        app.links["Save the file"].tap(); see("ponds.csv is in Files")
+        app.links["Save the file"].tap(); try see("ponds.csv is in Files")
 
-        tap("Menu"); tap("New tab")
-        go("127.0.0.1:\(site.port)/two"); see("This is the second page")
-        tap("Tabs"); see("2 tabs"); shot("tabs"); tap("Private tab"); see("Nothing from it is kept")
-        go("127.0.0.1:\(site.port)/secret"); see("Nobody knows")
-        tap("Menu"); app.swipeUp(); tap("History"); see("Second"); see("Ponds"); shot("history")
+        try tap("Menu"); try tap("New tab")
+        try go("127.0.0.1:\(site.port)/two"); try see("This is the second page")
+        try tap("Tabs"); try see("2 tabs"); shot("tabs"); try tap("Private tab"); try see("Nothing from it is kept")
+        try go("127.0.0.1:\(site.port)/secret"); try see("Nobody knows")
+        try tap("Menu"); app.swipeUp(); try tap("History"); try see("Second"); try see("Ponds"); shot("history")
         XCTAssertFalse(app.staticTexts["Secret"].exists, "a private page is in the history")
-        tap("Close")
-        tap("Tabs"); see("3 tabs"); tap("Ponds"); see("Why ponds freeze")
-        tap("Menu"); tap("Ads and trackers"); try await Task.sleep(for: .seconds(4)); shot("blocker")
+        try tap("Close")
+        try tap("Tabs"); try see("3 tabs"); try tap("Ponds"); try see("Why ponds freeze")
+        try tap("Menu"); try tap("Ads and trackers"); try await Task.sleep(for: .seconds(4)); shot("blocker")
         app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.08)).tap()
         try await Task.sleep(for: .seconds(1))
-        go("http://127.0.0.1:9/"); see("refused the connection"); shot("error")
+        try go("http://127.0.0.1:9/"); try see("refused the connection"); shot("error")
     }
 
     @MainActor func testAsk() async throws {
-        go("127.0.0.1:\(site.port)/"); see("Why ponds freeze from the top")
-        tap("Menu"); tap("Ask AI")
-        tap("Connect an AI"); tap("Your own server")
+        try go("127.0.0.1:\(site.port)/"); try see("Why ponds freeze from the top")
+        try tap("Menu"); try tap("Ask AI")
+        try tap("Connect an AI"); try tap("Your own server")
         let url = app.textViews["http://192.168.1.10:11434/v1"].exists ? app.textViews["http://192.168.1.10:11434/v1"] : app.textFields["http://192.168.1.10:11434/v1"]
         XCTAssertTrue(url.waitForExistence(timeout: 10))
         url.tap(); url.typeText("http://127.0.0.1:\(site.port)/v1")
         let key = app.secureTextFields.firstMatch; key.tap(); key.typeText("a-secret-key")
-        tap("Show its models"); tap("pond-model")
-        see("Why", 2)
+        try tap("Show its models"); try tap("pond-model")
+        try see("Why", 2)
         let question = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Ask pond-model'")).firstMatch
         XCTAssertTrue(question.waitForExistence(timeout: 10))
         question.tap(); question.typeText("Why?")
-        tap("Send"); see("Ice is lighter than water"); shot("ask")
+        try tap("Send"); try see("Ice is lighter than water"); shot("ask")
         let sent = try XCTUnwrap(site.question)
         XCTAssertTrue(sent.contains("four degrees") && sent.contains("Why?"), "the AI didn't get the page")
         XCTAssertEqual(site.key, "Bearer a-secret-key")
-        tap("Close"); tap("Menu"); app.swipeUp(); tap("Settings"); see("Search with"); shot("settings")
+        try tap("Close"); try tap("Menu"); app.swipeUp(); try tap("Settings"); try see("Search with"); shot("settings")
     }
 }
 
