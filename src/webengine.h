@@ -24,6 +24,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <limits>
 #include <utility>
 
 inline std::atomic<bool> block_third_party_cookies{true};
@@ -157,7 +158,7 @@ inline void page_first(const QString &list) {
 // from the speed they had and slows down, with one step for every picture. The window is told what is used to scroll (see WebTab.qml),
 // because the smoothing that suits a wheel or keys makes the page trail behind the fingers.
 class Glide : public QObject {
-    static constexpr double slowing = 325; // ms until about a third of the speed is left
+    double slowing = 325; // ms until about a third of the speed is left
     struct Step { quint64 at; QPointF by; };
     QList<Step> steps; // of the fingers, in 1/120 of a notch
     QPointer<QQuickWindow> window;
@@ -165,7 +166,55 @@ class Glide : public QObject {
     QElapsedTimer clock;
     QMetaObject::Connection pictures;
     bool inverted = false, ours = false;
+    // Pages that show one thing at a time, such as short videos, say where they may stop, in px from where they are. One swipe goes to the next
+    // of these places, however fast it is.
+    static constexpr double shy = 24; // The engine does the last bit. It goes on to the next stop on the way, so a pixel too far is a whole video too far
+    QPointF moved; // since the page was asked
+    bool asked = false, aimed = false, across = false;
+    // To the side, where nothing moves that way: back and forward
+    static constexpr double turn = 300; // px that are enough, about as in Firefox
+    int way = 1;
+    bool turning(QQuickWindow *in) const { return asked && across && in->property("turns").toBool(); }
 
+    static double px() { return QGuiApplication::styleHints()->wheelScrollLines() * 20 / 120.0; } // as the engine counts
+    double along(QPointF p) const { return -px() * (across ? p.x() : p.y()); }
+    QList<double> stops() const { return asked && window ? window->property("stops").value<QList<double>>() : QList<double>(); }
+    static double after(const QList<double> &stops, double from, int on) {
+        double next = on * std::numeric_limits<double>::infinity();
+        for (double stop : stops)
+            if ((stop - from) * on > 1 && (next - stop) * on > 0)
+                next = stop;
+        return next;
+    }
+    static double start(const QList<double> &stops) {
+        return *std::min_element(stops.begin(), stops.end(), [](double a, double b) { return std::abs(a) < std::abs(b); });
+    }
+    /// What is left of a step of the fingers
+    QPoint within(QPoint by) const {
+        const auto stops = this->stops();
+        const double step = along(by), at = along(moved);
+        if (stops.isEmpty() || step == 0)
+            return by;
+        const int on = step < 0 ? -1 : 1;
+        const double room = std::max(0.0, (after(stops, start(stops), on) - at) * on - shy);
+        return room < std::abs(step) ? by * (room / std::abs(step)) : by;
+    }
+    void aim() {
+        const auto stops = aimed ? QList<double>() : this->stops();
+        if (stops.isEmpty())
+            return;
+        aimed = true;
+        const int on = along(speed) < 0 ? -1 : 1;
+        const double at = along(moved + gone), from = start(stops);
+        const double to = after(stops, (at - from) * on < 0 ? at : from, on); // fingers that turned round only go back
+        if (!std::isfinite(to))
+            return;
+        const double rest = -std::copysign(std::max(std::abs(to - at) - shy, 1.0), to - at) / px();
+        slowing = std::clamp(std::abs(rest) / speed.manhattanLength(), 60.0, 110.0);
+        speed = (across ? QPointF(rest, 0) : QPointF(0, rest)) / slowing;
+        gone = {};
+        clock.start();
+    }
     void send(QPoint by, Qt::ScrollPhase phase) {
         if (!window)
             return;
@@ -182,6 +231,7 @@ class Glide : public QObject {
         send({}, Qt::ScrollEnd);
     }
     void go() {
+        aim(); // the page may answer late
         const double fading = std::exp(-clock.nsecsElapsed() / 1e6 / slowing);
         const QPoint by = (speed * slowing * (1 - fading) - gone).toPoint();
         gone += by;
@@ -201,13 +251,37 @@ class Glide : public QObject {
         tell(in, "touchpad", fingers);
         tell(in, "keying", false);
         if (event->phase() == Qt::ScrollUpdate) {
-            steps.append({event->timestamp(), QPointF(event->angleDelta())});
-            return false;
+            const QPoint by = event->angleDelta();
+            if (steps.isEmpty()) {
+                moved = {};
+                asked = false;
+            }
+            steps.append({event->timestamp(), QPointF(by)});
+            if (!asked && (moved + by).manhattanLength() > 12 && !event->modifiers()) {
+                asked = true;
+                across = std::abs(moved.x() + by.x()) > std::abs(moved.y() + by.y());
+                way = along(moved + by) < 0 ? -1 : 1;
+                moved = {};
+                window = in;
+                spot = event->position();
+                global = event->globalPosition();
+                inverted = event->inverted();
+                QMetaObject::invokeMethod(in, "swiping", Q_ARG(QVariant, spot.x()), Q_ARG(QVariant, spot.y()), Q_ARG(QVariant, across), Q_ARG(QVariant, way > 0));
+            }
+            const QPoint less = within(by);
+            moved += less;
+            if (turning(in))
+                in->setProperty("turning", std::clamp(along(moved) * way / turn, 0.0, 1.0));
+            if (less == by)
+                return false;
+            if (!less.isNull())
+                send(less, Qt::ScrollUpdate);
+            return true;
         }
         const auto last = std::exchange(steps, {});
-        // Ctrl zooms, and nobody wants that to go on by itself. Fingers that rested before they lifted want to stay where they are
-        if (event->phase() != Qt::ScrollEnd || last.isEmpty() || event->modifiers() || !in->property("glides").toBool() || event->timestamp() > last.last().at + 50)
+        if (last.isEmpty())
             return false;
+        const bool lifted = event->phase() == Qt::ScrollEnd && !event->modifiers(), rested = event->timestamp() > last.last().at + 50;
         QPointF sum;
         quint64 since = event->timestamp();
         for (const Step &step : last)
@@ -215,7 +289,16 @@ class Glide : public QObject {
                 sum += step.by;
                 since = std::min(since, step.at);
             }
-        speed = sum / double(std::max<quint64>(event->timestamp() - since, 8));
+        speed = rested ? QPointF() : sum / double(std::max<quint64>(event->timestamp() - since, 8));
+        if (turning(in)) {
+            asked = false;
+            const bool far = (along(moved) + along(speed) * 20) * way >= turn && std::abs(moved.x()) > 2 * std::abs(moved.y());
+            QMetaObject::invokeMethod(in, "turned", Q_ARG(QVariant, lifted && far));
+            return false;
+        }
+        // Ctrl zooms, and nobody wants that to go on by itself. Fingers that rested before they lifted want to stay where they are
+        if (!lifted || rested || !in->property("glides").toBool())
+            return false;
         // a little to the side is not meant
         if (std::abs(speed.x()) < std::abs(speed.y()) / 2)
             speed.setX(0);
@@ -228,7 +311,10 @@ class Glide : public QObject {
         global = event->globalPosition();
         inverted = event->inverted();
         gone = {};
+        slowing = 325;
+        aimed = false;
         clock.start();
+        aim();
         pictures = connect(in, &QQuickWindow::afterAnimating, this, &Glide::go, Qt::QueuedConnection);
         in->update();
         return true; // the end comes when it has come to rest

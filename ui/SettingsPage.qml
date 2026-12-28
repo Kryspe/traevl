@@ -145,6 +145,7 @@ Rectangle {
             { key: "pdf", name: "Open PDF files in the browser", about: "When off, they are downloaded." },
             { type: "more" },
             { key: "smoothScroll", name: "Smooth scrolling", words: "touchpad glide momentum inertia kinetic wheel" },
+            { key: "swipe", type: "pick", name: "Swipe sideways with two fingers", words: "touchpad gesture history", options: [{ value: "on", name: "Back and forward" }, { value: "flipped", name: "The other way round" }, { value: "off", name: "Off" }], when: () => Cfg.first.touchpad || Cfg.v.touchpad },
             { key: "plainRed", name: "Red address on unencrypted pages" },
             { key: "images", name: "Load images" },
             { key: "javascript", name: "JavaScript", warn: "Most sites don't work without it." }

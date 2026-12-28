@@ -36,7 +36,8 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
         const user = all.find(e => isText(e) && uses(e, "username")) ?? (at > 0 ? all.slice(0, at).findLast(isText) : undefined) ?? (isName(el) ? el : undefined)
         const joining = /sign.?up|regist|join|create/i.test(location.pathname)
         // two passwords: a new one and again. Three: the old one first.
-        const fresh = pass.filter((e, i) => uses(e, "new-password") || !uses(e, "current-password") && (joining || pass.length === 2 || pass.length > 2 && i > 0))
+        // Only a form for signing in can take a passkey, whatever it calls its password (TikTok says a new one).
+        const fresh = all.some(e => uses(e, "webauthn")) ? [] : pass.filter((e, i) => uses(e, "new-password") || !uses(e, "current-password") && (joining || pass.length === 2 || pass.length > 2 && i > 0))
         return { user, pass, fresh }
     }
     function kind(el) {
@@ -47,10 +48,12 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
         return p.pass.includes(el) || p.user === el && (!p.pass.length || p.fresh.length < p.pass.length) ? "login" : ""
     }
 
+    const offered = new WeakSet      // fields that one click has filled in: the next one shows the list
+    const untouched = el => { const p = parts(el); return ![el, p.user, ...p.pass].some(e => read(e) || offered.has(e)) }
     function tell(what, el = field) {
         const box = el?.isConnected ? el.getBoundingClientRect() : { x: 0, y: 0, width: 0, height: 0 }
         // `asks`: for a password, and nothing is typed yet
-        console.debug("NONCE " + JSON.stringify({ what, kind: el ? kind(el) : "", asks: !!el && isPassword(el) && !read(el), x: box.x, y: box.y, width: box.width, height: box.height, longest: el?.maxLength ?? -1 }))
+        console.debug("NONCE " + JSON.stringify({ what, kind: el ? kind(el) : "", asks: !!el && isPassword(el) && !read(el), empty: !!el && untouched(el), x: box.x, y: box.y, width: box.width, height: box.height, longest: el?.maxLength ?? -1 }))
     }
     function show(el) { field = el; open = true; tell("open") }
     function hide() { if (open) { open = listing = false; tell("away") } }
@@ -85,6 +88,13 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
         if (!event.isTrusted) return
         const el = target(event)
         if (kind(el)) { show(el); return }
+        // The words in an empty field can be a part of their own that lies over it. The page moves the focus on once it has seen the click.
+        const { clientX: x, clientY: y } = event
+        setTimeout(() => {
+            if (open || !field?.isConnected || field.getRootNode().activeElement !== field || !kind(field)) return
+            const box = field.getBoundingClientRect()
+            if (x >= box.left && x <= box.right && y >= box.top && y <= box.bottom) show(field)
+        }, 50)
         // forms without a real "submit" button
         const button = event.composedPath().find(e => e instanceof Element && e.matches("button, [role=button], input[type=button]"))
         const says = (button?.innerText || button?.value || (button && attribute(button, "aria-label")) || "").trim()
@@ -128,6 +138,8 @@ if (window === top && (location.protocol === "https:" || /(^|\.)localhost$|^127\
             if (given.code) { set(el, given.code); return {} }
             const p = parts(el)
             if (given.fresh) { for (const e of p.fresh) set(e, given.fresh); return { user: read(p.user).trim() || name } }
+            if (given.unasked && !untouched(el)) return {}      // typed while the answer was on its way
+            if (given.unasked) for (const e of [p.user, ...p.pass]) if (e) offered.add(e)
             if (p.user && given.user) set(p.user, given.user)
             const pass = p.pass.find(e => !p.fresh.includes(e)) ?? p.pass[0]
             if (pass) set(pass, given.password)

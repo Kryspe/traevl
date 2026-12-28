@@ -10,6 +10,11 @@ Item {
     property var files: Cfg.priv ? [] : read("downloads.json")   // downloads of the last times, newest first
     readonly property bool keeps: !Cfg.priv && Cfg.v.remember && Cfg.v.history
 
+    function size(bytes) { return bytes < 1e6 ? Math.ceil(bytes / 1e3) + " kB" : bytes < 1e9 ? (bytes / 1e6).toFixed(1) + " MB" : (bytes / 1e9).toFixed(2) + " GB" }
+    function span(seconds) {
+        const minutes = Math.round(seconds / 60)
+        return seconds < 55 ? Math.max(1, Math.ceil(seconds / 5)) * 5 + " s left" : minutes < 60 ? Math.max(1, minutes) + " min left" : minutes < 1440 ? `${Math.floor(minutes / 60)} h ${minutes % 60} min left` : "more than a day left"
+    }
     function read(name) {
         try { const list = JSON.parse(Store.read(name) || "[]"); return Array.isArray(list) ? list.filter(x => typeof x?.url === "string") : [] }
         catch (e) { return [] }

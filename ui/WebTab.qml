@@ -140,6 +140,49 @@ WebEngineView {
     property var told: null            // who wants to know, when it isn't the window
     function answered(why, gone) { const what = leaving, then = told; leaving = ""; told = null; patience.stop(); if (then) { then(why); win.settle(page, why) } else if (!gone) win.leaves(page, what, why) }
     Timer { id: patience; interval: 3000; onTriggered: page.late = true, page.answered("This page doesn't answer, so something on it may not be saved") }
+    /// Where may the page stop, if it shows one thing at a time? `on`: down or to the right. Null where nothing moves to that side and the site doesn't use the swipe itself
+    // shortcut: only the page itself is asked, not a frame inside it; ask the frame under the fingers when a site needs it
+    function askStops(at, across, on, then) {
+        if (home) return
+        const turn = ++swipes, zoomed = zoomFactor
+        unused = () => then(null)
+        mainFrame.runJavaScript(`((x, y, across, on) => {
+            const root = document.scrollingElement, px = v => parseFloat(v) || 0
+            const [from, to, far, room, pos] = across ? ["left", "right", "scrollWidth", "clientWidth", "scrollLeft"] : ["top", "bottom", "scrollHeight", "clientHeight", "scrollTop"]
+            const name = side => side[0].toUpperCase() + side.slice(1)
+            let box = document.elementFromPoint(x, y), held = false    // the site doesn't want swipes at its edges to do anything
+            while (box?.shadowRoot?.elementFromPoint(x, y) && box.shadowRoot.elementFromPoint(x, y) !== box) box = box.shadowRoot.elementFromPoint(x, y)
+            for (; box; box = box.assignedSlot ?? box.parentElement ?? box.getRootNode().host) {
+                const css = getComputedStyle(box === root ? document.documentElement : box), most = box[far] - box[room], first = across && css.direction === "rtl" ? -most : 0
+                const moves = box === root || /auto|scroll/.test(across ? css.overflowX : css.overflowY)
+                if ((moves || box === document.body) && (across ? css.overscrollBehaviorX : css.overscrollBehaviorY) !== "auto") held = true
+                if (most < 2 || !moves) continue
+                const now = box[pos] - first
+                if (on ? now > most - 1 : now < 1) continue    // what is around it moves instead
+                if (!(across ? /^(x|both|inline) mandatory/ : /^(y|both|block) mandatory/).test(css.scrollSnapType)) return []
+                let level = [box], items = []
+                while (!items.length && level.length && level.length < 500) {
+                    level = level.flatMap(e => [...e.children])
+                    items = level.map(e => [e, getComputedStyle(e)]).filter(([e, c]) => c.scrollSnapAlign !== "none")
+                }
+                const size = box[room], start = (box === root ? 0 : box.getBoundingClientRect()[from] + box["client" + name(from)]) + px(css["scrollPadding" + name(from)])
+                const end = start - px(css["scrollPadding" + name(from)]) + size - px(css["scrollPadding" + name(to)])
+                const all = items.map(([e, c]) => {
+                    const r = e.getBoundingClientRect(), a = r[from] - px(c["scrollMargin" + name(from)]), b = r[to] + px(c["scrollMargin" + name(to)]), how = c.scrollSnapAlign.split(" ")
+                    const align = how[across ? how.length - 1 : 0]
+                    return { long: b - a, one: c.scrollSnapStop === "always", at: align === "none" ? null : align === "end" ? b - end : align === "center" ? (a + b - start - end) / 2 : a - start }
+                }).filter(i => i.at !== null)
+                // several small things go past at once, and something longer than the window has to be read
+                if (all.some(i => i.long > size + 1) || !all.some(i => i.one || i.long > size / 2)) return []
+                return all.map(i => Math.max(-now, Math.min(most - now, i.at)))
+            }
+            // a map would take the swipe for itself, which shows after everybody has heard of it
+            if (across && !held) addEventListener("wheel", e => setTimeout(() => { if (!e.defaultPrevented) console.log(${JSON.stringify(mark + "unused" + turn)}) }), { capture: true, passive: true, once: true })
+            return []
+        })(${at.x / zoomed}, ${at.y / zoomed}, ${across}, ${on})`, WebEngineScript.ApplicationWorld, found => { if (turn === page.swipes && found?.length) then(found.map(px => px * zoomed)) })
+    }
+    property int swipes: 0
+    property var unused: null
     /// Before it rests: is something written on it, also in the pages inside it, where many editors are?
     function rest() {
         old = typed = unloaded = false
@@ -212,6 +255,7 @@ WebEngineView {
     }
     onJavaScriptConsoleMessage: (level, message) => {
         if (win.logins.hear(page, message)) return
+        if (message === mark + "unused" + swipes) { unused(); return }
         if (message.startsWith(mark + "hide")) {
             const rules = win.blocker.hide(url.toString(), message.slice(mark.length + 4))
             if (rules !== "[]") mainFrame.runJavaScript(`self.shieldHide?.(${rules})`, WebEngineScript.ApplicationWorld, () => {})   // without the function the world is ignored

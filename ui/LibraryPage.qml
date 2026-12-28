@@ -25,7 +25,6 @@ Rectangle {
     }
     /// What stands above a row when the row before it has something else.
     function heading(p) { return !p ? "" : kind === "history" || kind === "downloads" && p.at ? day(p.at) : kind === "bookmarks" && Lib.folders.length ? p.folder || "Not in a folder" : "" }
-    function size(bytes) { return bytes < 1e6 ? Math.ceil(bytes / 1e3) + " kB" : bytes < 1e9 ? (bytes / 1e6).toFixed(1) + " MB" : (bytes / 1e9).toFixed(2) + " GB" }
 
     ColumnLayout {
         anchors { top: parent.top; bottom: parent.bottom; horizontalCenter: parent.horizontalCenter; topMargin: 28 }
@@ -110,6 +109,7 @@ Rectangle {
                         readonly property var d: entry.modelData
                         readonly property bool going: d.state === WebEngineDownloadRequest.DownloadInProgress
                         readonly property bool done: d.state === WebEngineDownloadRequest.DownloadCompleted
+                        readonly property var rate: lib.win.rates[d.id]
                         readonly property string path: d.downloadDirectory + "/" + d.downloadFileName
                         height: Cfg.rowHeight + 28
                         radius: Cfg.radius
@@ -127,7 +127,7 @@ Rectangle {
                                     Rectangle { height: 4; radius: 2; color: Cfg.accent; width: parent.width * box.d.receivedBytes / Math.max(1, box.d.totalBytes) }
                                 }
                                 Txt { size: 13; color: Cfg.text3; Layout.fillWidth: true
-                                    text: box.going ? `${box.d.isPaused ? "Paused, " : ""}${lib.size(box.d.receivedBytes)}${box.d.totalBytes > 0 ? " of " + lib.size(box.d.totalBytes) : ""}` : box.done ? lib.size(box.d.receivedBytes) : box.d.state === WebEngineDownloadRequest.DownloadCancelled ? "Cancelled" : "Failed: " + (box.d.interruptReasonString || "the browser was closed") }
+                                    text: box.going ? `${box.d.isPaused ? "Paused, " : ""}${Lib.size(box.d.receivedBytes)}${box.d.totalBytes > 0 ? " of " + Lib.size(box.d.totalBytes) : ""}${box.rate?.speed ? ", " + Lib.size(box.rate.speed) + "/s" : ""}${box.rate?.left ? ", " + Lib.span(box.rate.left) : ""}` : box.done ? Lib.size(box.d.receivedBytes) : box.d.state === WebEngineDownloadRequest.DownloadCancelled ? "Cancelled" : "Failed: " + (box.d.interruptReasonString || "the browser was closed") }
                             }
                             Btn { visible: box.going; text: box.d.isPaused ? "Resume" : "Pause"; onClicked: box.d.isPaused ? box.d.resume() : box.d.pause() }
                             Btn { visible: box.going; text: "Cancel"; onClicked: box.d.cancel() }

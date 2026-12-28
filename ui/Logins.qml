@@ -27,6 +27,9 @@ Rectangle {
     readonly property var here: { Vault.version; return host ? JSON.parse(Vault.find(address)) : [] }
     readonly property bool listing: menu.opened
 
+    property double filled: 0          // when one click filled in the only login
+    Timer { interval: 400; running: !!logins.asked?.login.dashlane; onTriggered: logins.win.say("Asking Dashlane…") }
+
     onHostChanged: if (host) Vault.load()
     onAddressChanged: { wanted = ""; asked = null; near = ""; menu.close() }
     onHereChanged: { warm(); if (menu.opened && spot?.kind !== "new" || wanted) show(wanted || (menu.focus ? "keys" : "field")) }
@@ -61,7 +64,7 @@ Rectangle {
         if (news.kind === "login" || news.kind === "code") { near = address; warm() }    // before the names are asked for again, which takes longer
         if (news.kind !== "new") Vault.askDashlane(false)
         if (news.asks && news.kind === "login" && later?.origin === Vault.origin(address) && Date.now() < later.until) { choose(later.login, false); return }
-        if (news.what === "open") { spot = news; show("field") }
+        if (news.what === "open" && Date.now() - filled > 600) { spot = news; show("field") }
     }
     function take(page) {
         const address = page.url.toString(), may = mayAsk(Vault.host(address))
@@ -72,9 +75,16 @@ Rectangle {
         })
     }
 
+    /// The only login there is, unless it was made for another part of the site: those can belong to somebody else.
+    function only(field) {
+        const l = here[0], whole = name => bare(name).split(".").length === 2     // two of them only meet here when a company has both
+        const bare = name => name.replace(/^(www|accounts?|login|signin|auth|sso|id)\./, "")
+        return field?.kind === "login" && field.empty && here.length === 1 && Vault.dashlane !== "asking" && (l.host === host || bare(host) === bare(l.host) || host.endsWith("." + bare(l.host)) || whole(host) && whole(l.host)) ? l : null
+    }
     function show(how) {
-        const field = how === "field" ? spot : null, code = field?.kind === "code", rows = []
+        const field = how === "field" ? spot : null, code = field?.kind === "code", rows = [], sure = only(field)
         if (!host) { win.say("Logins are only filled in on encrypted pages"); return }
+        if (sure) { wanted = ""; menu.close(); if (asked?.login.id !== sure.id) choose(sure, false, true); return }
         if (!field) Vault.askDashlane(false)
         // whoever clicks twice shouldn't hit what has just appeared under the mouse
         const careful = run => () => Date.now() - menu.since < 350 ? menu.open() : run()
@@ -109,7 +119,7 @@ Rectangle {
         menu.page = field ? win.view : null
         menu.tell(true)
     }
-    function choose(login, code) { later = null; asked = { ticket: Vault.secret(login.id, code), login, code, origin: Vault.origin(address) } }
+    function choose(login, code, unasked) { later = null; asked = { ticket: Vault.secret(login.id, code), login, code, unasked: !!unasked, origin: Vault.origin(address) } }
     property var making: []            // {host, ticket}: passwords that were just made, until the keyring has answered. The page has to fill them in for a ticket
     Timer { interval: 100000; running: logins.making.some(m => !m.ticket); onTriggered: logins.making = logins.making.filter(m => m.ticket) }     // it went away in the middle
     function useStrong(text) {
@@ -143,8 +153,9 @@ Rectangle {
             const a = logins.asked
             if (ticket !== a?.ticket) return
             logins.asked = null
+            if (a.unasked) logins.filled = Date.now()
             if (!secret) logins.win.say(a.login.dashlane ? "Dashlane didn't give it. Is it unlocked?" : "The keyring didn't give the password")
-            else logins.fill(a.code ? { origin: a.origin, code: secret } : { origin: a.origin, user: a.login.user.replace(/ \(not saved yet \d+\)$/, ""), password: secret },
+            else logins.fill(a.code ? { origin: a.origin, code: secret } : { origin: a.origin, unasked: a.unasked, user: a.login.user.replace(/ \(not saved yet \d+\)$/, ""), password: secret },
                 done => { if (done?.half) logins.later = { login: a.login, origin: a.origin, until: Date.now() + 120000 } })
         }
         function onOffered(host, user, update, ticket, made) {   // perhaps there is nothing to save, or something waits no more

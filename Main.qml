@@ -93,6 +93,26 @@ ApplicationWindow {
     onTouchpadChanged: Cfg.set("touchpad", touchpad)
     property bool keying: false
     readonly property bool glides: Cfg.v.smoothScroll
+    property list<real> stops          // where the page under the fingers may come to rest, in px from where it is
+    property bool turns: false         // two fingers to the side go back or forward here
+    property real turning: 0           // how much of the way they have come
+    property bool turnsOn: false       // they pull the page to the left
+    property var turnsPage: null
+    readonly property bool turnsBack: turnsOn === (Cfg.v.swipe === "flipped")
+    function turned(far) { const page = turnsPage; if (far) page?.step(turnsBack ? -1 : 1); turns = false; turning = 0 }
+    function swiping(x, y, across, on) {
+        stops = []
+        turns = false
+        turning = 0
+        const page = (split ? [pair.left, pair.right] : [view]).find(p => p && p.visible && p.contains(p.mapFromItem(null, x, y)))
+        page?.askStops(page.mapFromItem(null, x, y), across, on, found => {
+            if (found) { if (glides) stops = found; return }
+            if (!across || Cfg.v.swipe === "off") return
+            turnsPage = page
+            turnsOn = on
+            turns = turnsBack ? page.canBack : page.canAhead
+        })
+    }
     property bool capturing: false     // the settings are waiting for a new shortcut
     property var webProfile: root ? root.webProfile : null
     property var closed: root ? root.closed : []
@@ -715,6 +735,25 @@ ApplicationWindow {
     }
 
     // --- downloads ---
+    property var rates: root ? root.rates : ({})           // by number: how fast a download goes, and for how many seconds more
+    property var fetching: root ? root.fetching : null     // all of them together, for the toolbar
+    onRunningChanged: if (!root && !running) { rates = {}; fetching = null }
+    Timer { interval: 1000; repeat: true; triggeredOnStart: true; running: !win.root && win.running > 0; onTriggered: win.measure() }
+    function measure() {
+        const all = downloads.filter(d => d.state === WebEngineDownloadRequest.DownloadInProgress), at = Date.now(), next = {}
+        let got = 0, total = 0, speed = 0
+        for (const d of all) {
+            const was = rates[d.id], now = was ? (d.receivedBytes - was.got) / Math.max(0.2, (at - was.at) / 1000) : 0
+            const rate = d.isPaused ? 0 : was?.speed ? was.speed * 0.7 + now * 0.3 : now     // steady enough to read
+            next[d.id] = { got: d.receivedBytes, at, speed: rate, left: d.totalBytes > 0 && rate > 0 ? (d.totalBytes - d.receivedBytes) / rate : 0 }
+            got += d.receivedBytes; total += d.totalBytes; speed += rate
+        }
+        rates = next
+        const known = all.every(d => d.totalBytes > 0), one = all.length === 1 ? all[0] : null
+        fetching = !all.length ? null : { share: known ? got / total : 0, amount: known ? Math.floor(got / total * 100) + " %" : Lib.size(got),
+            speed: all.every(d => d.isPaused) ? "Paused" : speed ? Lib.size(speed) + "/s" : "", left: known && speed ? Lib.span((total - got) / speed) : "",
+            what: `${one ? fileName(one) : all.length + " downloads"}: ${Lib.size(got)}${known ? " of " + Lib.size(total) : ""}` }
+    }
     function downloadFolder() { return Cfg.v.downloadFolder || webProfile.downloadPath }
     function download(request) {
         request.downloadDirectory = downloadFolder()
@@ -1392,8 +1431,15 @@ ApplicationWindow {
                 }
                 Tool {
                     visible: Cfg.v.btnDownloads && (win.downloads.length > 0 || Cfg.v.toolbarLabels || win.width > 900)
-                    glyph: "download"; label: "Downloads"; on: win.place === "downloads" || win.running > 0; badge: win.running || ""
+                    id: fetched
+                    readonly property var now: win.fetching
+                    property real widest: 0    // the buttons beside it shouldn't move with every number
+                    onNowChanged: widest = now ? Math.max(widest, implicitWidth) : 0
+                    Layout.minimumWidth: widest
+                    glyph: "download"; label: now?.what ?? "Downloads"; on: win.place === "downloads" || win.running > 0; badge: win.running > 1 ? win.running : ""
+                    text: now ? [now.amount, win.width > 800 ? now.speed : "", win.width > 1000 ? now.left : ""].filter(Boolean).join(" · ") : Cfg.v.toolbarLabels && win.width > 1100 ? label : ""
                     onClicked: win.show("downloads")
+                    Rectangle { visible: !!fetched.now; x: 4; y: parent.height - 3; width: (parent.width - 8) * (fetched.now?.share ?? 0); height: 2; radius: 1; color: Cfg.accent; Behavior on width { NumberAnimation { duration: 300 } } }
                 }
                 Btn {
                     readonly property int asks: win.agent?.asking.length ?? 0
@@ -1691,6 +1737,19 @@ ApplicationWindow {
                             acceptedButtons: Qt.BackButton | Qt.ForwardButton | Qt.ExtraButton3 | Qt.ExtraButton4   // some mice send the last two, which mean forward and back
                             enabled: !win.place
                             onPressed: mouse => (win.split ? mouse.x < divider.x ? win.pair.left : win.pair.right : win.view).step([Qt.BackButton, Qt.ExtraButton4].includes(mouse.button) ? -1 : 1)
+                        }
+                        Rectangle {   // two fingers to the side: back or forward, when it is filled
+                            property real come: win.turning
+                            readonly property bool enough: win.turning >= 1
+                            Behavior on come { NumberAnimation { duration: 80 } }
+                            visible: come > 0.01 && !!win.turnsPage
+                            z: 3
+                            width: 44; height: 44; radius: 22
+                            x: !win.turnsPage ? 0 : win.turnsOn ? win.turnsPage.x + win.turnsPage.width - come * (width + 16) : win.turnsPage.x - width + come * (width + 16)
+                            y: (parent.height - height) / 2
+                            color: enough ? Cfg.accent : Cfg.surface2
+                            border { width: 1; color: enough ? Cfg.accent : Cfg.lineSoft }
+                            Icon { anchors.centerIn: parent; name: win.turnsBack ? "arrow-left" : "arrow-right"; color: parent.enough ? Cfg.accentText : Cfg.text2 }
                         }
                         Rectangle {   // which of the two the toolbar and the keys belong to
                             visible: win.split

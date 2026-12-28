@@ -165,15 +165,16 @@ Tohle je verze pro počítač.
 </details>
 
 <details>
-<summary><b>Karty a okna</b> · 8</summary>
+<summary><b>Karty a okna</b> · 10</summary>
 
 - **Svislé karty** na boku, připnuté nahoře. Skrytý panel vyjede u okraje okna.
 - **Po restartu je všechno zpátky**, včetně Zpět a Vpřed u každé karty.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
-- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Na baterii sám zpomalí na 60 a jde vybrat 120 nebo 60 napořád. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede.
+- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Na baterii sám zpomalí na 60 a jde vybrat 120 nebo 60 napořád. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede. Kde web ukazuje jedno video po druhém, jedno přejetí je jedno video. Dva prsty do strany vrací zpět a posouvají vpřed jako ve Firefoxu.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
+- **Stahování v horní liště:** kolik je hotovo, jak rychle to jde a jak dlouho ještě potrvá.
 - **Každý web si pamatuje vlastní velikost.**
 - **Zavřené karty** vrátí `Ctrl+Shift+T`, i po restartu.
 
@@ -183,7 +184,7 @@ Tohle je verze pro počítač.
 <summary><b>Hesla</b> · 6</summary>
 
 - **Ukládají se do systémové klíčenky**, nikdy do souboru prohlížeče.
-- **Vyplní se, jen když si přihlášení vyberete**, a pouze na šifrovaných stránkách stejné domény, u několika firem jako Google a Microsoft i na jejich dalších doménách. Když se web zeptá na heslo až v dalším kroku, doplní se samo. `example.com.evil.net` nedostane nic.
+- **Vyplní se jedním kliknutím do pole**, když máte pro web jen jedno přihlášení. Jinak si vyberete ze seznamu a stránka sama od sebe nikdy nic nedostane. Funguje to pouze na šifrovaných stránkách stejné domény, u několika firem jako Google a Microsoft i na jejich dalších doménách. Když se web zeptá na heslo až v dalším kroku, doplní se samo. `example.com.evil.net` nedostane nic.
 - **Silná nová hesla** prohlížeč navrhne a hned uloží, takže se neztratí.
 - **Dashlane** funguje přes vlastní program pro příkazovou řádku, který umí jen číst. Postup je [níže](#otázky).
 - **Import** z Chromu, Firefoxu nebo Dashlane.

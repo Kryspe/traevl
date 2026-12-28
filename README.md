@@ -174,15 +174,16 @@ This is the version for the computer.
 </details>
 
 <details>
-<summary><b>Tabs and windows</b> · 8</summary>
+<summary><b>Tabs and windows</b> · 10</summary>
 
 - **Vertical tabs** at the side, pinned ones on top. The hidden sidebar comes out at the edge of the window.
 - **Everything is back after a restart**, with Back and Forward of every tab.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
-- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself, and you can choose 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them.
+- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself, and you can choose 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them. Where a site shows one video at a time, one swipe is one video. Two fingers to the side go back and forward, as in Firefox.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
+- **Downloads in the toolbar:** how much is done, how fast it goes and how long it will take.
 - **Each site keeps its own size.**
 - **Closed tabs** come back with `Ctrl+Shift+T`, also after a restart.
 
@@ -192,7 +193,7 @@ This is the version for the computer.
 <summary><b>Passwords</b> · 6</summary>
 
 - **Saved in your system keyring**, never in a file of the browser.
-- **Filled in only when you choose a login**, and only on encrypted pages of the same registered domain, or of the same company for a few such as Google and Microsoft. When a site asks for the password on the next step, it follows by itself. `example.com.evil.net` gets nothing.
+- **Filled in by one click on the field** when the site has just one login. With more of them you choose from a list, and a page never gets anything by itself. It works only on encrypted pages of the same registered domain, or of the same company for a few such as Google and Microsoft. When a site asks for the password on the next step, it follows by itself. `example.com.evil.net` gets nothing.
 - **Strong new ones** are suggested and saved at once, so they can't get lost.
 - **Dashlane** works through its own command line program, which can only read. See [below](#questions).
 - **Import** from Chrome, Firefox or Dashlane.
