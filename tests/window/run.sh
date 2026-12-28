@@ -5,7 +5,7 @@
 cd "$(dirname "$0")"
 export HOLD="${HOLD:-$(mktemp -d)}"
 mkdir -p "$HOLD" || exit 1
-suites="${*:-browse data settings ai keys tabs extend stress review places filters agent jobs work careful held daily week twice undo safe attack narrow reach comfort leave again bring passwords windows recognise frames glide unseen fetch}"
+suites="${*:-browse data settings ai keys tabs extend stress review places filters agent jobs work careful held daily week twice undo safe attack narrow reach comfort leave again bring passwords windows recognise frames glide unseen fetch sound}"
 for t in $suites; do
     timeout 240 python3 "$t.py" > "$HOLD/$t.out" 2>&1 || echo "FAIL  $t stopped early" >> "$HOLD/$t.out"
     grep -HE '^FAIL|^[0-9]+/[0-9]+$' "$HOLD/$t.out" | sed "s|$HOLD/||"

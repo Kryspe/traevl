@@ -139,7 +139,7 @@ Rectangle {
         { id: "sites", name: "Websites", glyph: "world", rows: [
             { key: "zoom", type: "slider", name: "Zoom", words: "page size", from: 50, to: 200, step: 5, unit: " %" },
             { key: "language", type: "text", name: "Languages for sites", words: "translate interface", about: "In order of preference. Empty means the language of the system. The browser itself is only in English for now.", hint: "cs-CZ,cs,en", restart: true },
-            { key: "autoplay", name: "Videos may start by themselves" },
+            { key: "autoplay", name: "Videos may start with sound before you click", words: "autoplay play by themselves", restart: true },
             { key: "popups", name: "Pop-up windows" },
             { key: "protectedVideo", name: "Protected video", words: "drm widevine netflix spotify disney hbo max", about: "For Netflix, Spotify and other paid services. This downloads Widevine (22 MB), a closed program by Google, and keeps it up to date. It plays after a restart. Some services still refuse browsers they don't know.", when: () => Store.videoPossible() && !Cfg.priv },
             { key: "pdf", name: "Open PDF files in the browser", about: "When off, they are downloaded." },

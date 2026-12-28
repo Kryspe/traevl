@@ -514,6 +514,11 @@ fn chromium_flags(settings: &Value) -> Vec<String> {
     if let Some(file) = widevine::library().filter(|f| settings["protectedVideo"] == true && !f.to_string_lossy().contains(' ')) {
         flags.push(format!("--widevine-path={}", file.display()));
     }
+    // Sound waits until the page has been clicked once, as in Chrome. Qt only knows never, or a click for each video,
+    // and overwrites the engine's own flag for it, but not this one: 2 is kDocumentUserActivationRequired.
+    if settings["autoplay"] != true {
+        flags.push("--blink-settings=autoplayPolicy=2".into());
+    }
     flags.extend(settings["flags"].as_str().unwrap_or("").split_whitespace().map(String::from));
     flags
 }
@@ -1027,7 +1032,7 @@ mod tests {
 
     #[test]
     fn flags() {
-        assert_eq!(chromium_flags(&json!({})), ["--site-per-process", "--process-per-site", "--enable-blink-features=ReduceHardwareConcurrency,ReduceScreenSize"]);
-        assert_eq!(chromium_flags(&json!({ "disguise": false, "isolate": false, "shareProcesses": false, "gpu": false, "flags": " --a  --b"})), ["--disable-gpu", "--a", "--b"]);
+        assert_eq!(chromium_flags(&json!({})), ["--site-per-process", "--process-per-site", "--enable-blink-features=ReduceHardwareConcurrency,ReduceScreenSize", "--blink-settings=autoplayPolicy=2"]);
+        assert_eq!(chromium_flags(&json!({ "disguise": false, "isolate": false, "shareProcesses": false, "gpu": false, "autoplay": true, "flags": " --a  --b"})), ["--disable-gpu", "--a", "--b"]);
     }
 }

@@ -4,6 +4,7 @@
 (() => {
     const above = location.ancestorOrigins, owner = above?.length ? above[above.length - 1] : location.origin
     const host = owner.replace(/^.*:\/\//, "").replace(/:\d+$/, "")
+    if (location.host === "challenges.cloudflare.com") return      // it takes the changes for a robot, and never ends
     if (ALLOWED.some(site => host === site || host.endsWith("." + site))) return
     let start = 2166136261
     for (const letter of SEED + host) start = Math.imul(start ^ letter.codePointAt(0), 16777619)
