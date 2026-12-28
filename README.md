@@ -164,7 +164,7 @@ This is the version for the computer.
 - **Cookies of other sites** are blocked.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
-- **Harder to recognise:** pictures and sound that sites measure come out slightly different on every site and after every start. Sites see only common fonts, 8 processors, a full battery and a general graphics card. Only Cloudflare's check whether you are human sees the real ones, because it would never finish otherwise.
+- **Harder to recognise:** pictures and sound that sites measure come out slightly different on every site and after every start. Sites see only common fonts, 8 processors, a full battery and a general graphics card.
 - **Private windows** are programs of their own and share nothing with the normal one.
 - **Forget everything** at each start, if you want.
 - **Sites are kept apart** in processes of their own, also when one sits inside another.

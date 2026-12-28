@@ -59,6 +59,7 @@ try:
     came = [reel()]
     for how in (FLICK, [60] * 14, [-y for y in FLICK], [2, 4, 6, 8, 8, 8]): t.swipe(how); time.sleep(1.9); came.append(reel())
     ok("a flick goes to the next video, never further", [round(x, 1) for x in came] == [20, 21, 22, 21, 22], came)
+    t.swipe([2] * 20, rest=0.12); time.sleep(1.2); ok("a slow one that stops before half way goes back", round(reel(), 1) == 22, reel())
     for _ in range(3): t.swipe(FLICK); time.sleep(0.45)
     time.sleep(1.5); ok("three quick flicks are three videos", round(reel(), 1) == 25, reel())
     done(r)

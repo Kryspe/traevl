@@ -155,7 +155,7 @@ Tohle je verze pro počítač.
 - **Cookies cizích webů** jsou blokované.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
-- **Hůř rozpoznatelný počítač:** obrázky a zvuk, které si weby měří, vycházejí na každém webu a po každém spuštění trochu jinak. Weby vidí jen běžná písma, 8 procesorů, plnou baterii a obecnou grafickou kartu. Skutečné údaje vidí jen kontrola Cloudflare, jestli jste člověk, protože by jinak nikdy neskončila.
+- **Hůř rozpoznatelný počítač:** obrázky a zvuk, které si weby měří, vycházejí na každém webu a po každém spuštění trochu jinak. Weby vidí jen běžná písma, 8 procesorů, plnou baterii a obecnou grafickou kartu.
 - **Soukromá okna** jsou samostatné programy a s běžným oknem nic nesdílejí.
 - **Všechno zapomenout** může při každém startu, když budete chtít.
 - **Weby jsou oddělené** ve vlastních procesech, i když je jeden vložený do druhého.

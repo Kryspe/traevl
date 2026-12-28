@@ -4,7 +4,6 @@
 (() => {
     const above = location.ancestorOrigins, owner = above?.length ? above[above.length - 1] : location.origin
     const host = owner.replace(/^.*:\/\//, "").replace(/:\d+$/, "")
-    if (location.host === "challenges.cloudflare.com") return      // it takes the changes for a robot, and never ends
     if (ALLOWED.some(site => host === site || host.endsWith("." + site))) return
     let start = 2166136261
     for (const letter of SEED + host) start = Math.imul(start ^ letter.codePointAt(0), 16777619)
@@ -14,17 +13,22 @@
     function dress(scope, seed) {
         const { apply, construct, getOwnPropertyDescriptor, defineProperty } = Reflect, { imul } = Math
         const page = scope.CanvasRenderingContext2D?.prototype, off = scope.OffscreenCanvasRenderingContext2D?.prototype
-        try { if (apply((page ?? off).getImageData, null, [seed]) === seed) return } catch { }    // twice would undo itself
+        const { toString } = scope.Function.prototype
+        try { const before = apply(toString, seed, [seed]); if (before.real) return before } catch { }    // twice would undo itself
         const mix = n => { n = imul(n ^ n >>> 15 ^ seed, 2246822519); n = imul(n ^ n >>> 13, 3266489917); return (n ^ n >>> 16) >>> 0 }
 
-        // a proxy still says [native code] when a page asks how it is written
+        // A proxy forgets its name when a page asks how it is written, and pages that look for robots do ask, also with the
+        // functions of a frame. So the answer comes from the function behind it. `kin` are the frames and the page around them
+        const me = { real: new WeakMap(), kin: [] }, behind = f => { for (const { real } of [me, ...me.kin]) if (real.has(f)) return real.get(f); return f }
+        const hide = (real, how) => { const shown = new Proxy(real, how); me.real.set(shown, real); return shown }
         const wrap = (of, name, how) => {
             const was = of && getOwnPropertyDescriptor(of, name)
             if (!was) return
             const part = was.value ? "value" : "get"
-            was[part] = new Proxy(was[part], { apply: how })
+            was[part] = hide(was[part], { apply: how })
             defineProperty(of, name, was)
         }
+        wrap(scope.Function.prototype, "toString", (how, self, args) => self === seed && args[0] === seed ? me : apply(how, behind(self), args))
 
         const small = 256, large = 4096 * 4096
         // from the right, so that every pixel is compared with a neighbour that hasn't changed yet
@@ -39,7 +43,6 @@
         }
         const reads = [page?.getImageData, off?.getImageData]
         const read = (how, self, args) => {
-            if (self === null && args[0] === seed) return seed
             const image = apply(how, self, args)
             if (image.width * image.height > small) stir(image.data, image.width, args[0] | 0, args[1] | 0)
             return image
@@ -105,23 +108,30 @@
         // a frame can be used before scripts of ours come to it
         const frame = (how, self, args) => {
             const inner = apply(how, self, args)
-            try { const its = inner?.defaultView ?? inner; if (its?.document) dress(its, seed) } catch { }     // of another site: it gets its own
+            try {
+                const its = inner?.defaultView ?? inner, other = its?.document && dress(its, seed)
+                if (other && other !== me && !me.kin.includes(other)) { me.kin.push(other); other.kin.push(me) }
+            } catch { }     // of another site: it gets its own
             return inner
         }
         for (const kind of [scope.HTMLIFrameElement?.prototype, scope.HTMLObjectElement?.prototype]) { wrap(kind, "contentWindow", frame); wrap(kind, "contentDocument", frame) }
 
         // a worker made from a text: this function is put before it
         const { URL, Blob, Worker } = scope, texts = new Map()
-        if (!URL?.createObjectURL || !Worker) return
+        if (!URL?.createObjectURL || !Worker) return me
         const { createObjectURL, revokeObjectURL } = URL
+        let sealer
         wrap(URL, "createObjectURL", (how, self, args) => { const url = apply(how, self, args); if (args[0] instanceof Blob && /^$|javascript/.test(args[0].type)) texts.set(url, args[0]); return url })
         wrap(URL, "revokeObjectURL", (how, self, args) => { texts.delete(String(args[0])); return apply(how, self, args) })
-        const worker = new Proxy(Worker, { construct(kind, args, as) {
+        const worker = hide(Worker, { construct(kind, args, as) {
             const text = texts.get(String(args[0]))
             if (!text) return construct(kind, args, as)
             const url = apply(createObjectURL, URL, [new Blob([`try { (${dress})(self, ${seed}) } catch { }\n`, text], { type: "text/javascript" })])
-            try { return construct(kind, [url, ...args.slice(1)], as) } catch { return construct(kind, args, as) } finally { apply(revokeObjectURL, URL, [url]) }
+            // Cloudflare's check seals its addresses (Trusted Types) and its worker never starts with a plain one, so it gets a sealed one too
+            const seal = () => (sealer ??= scope.trustedTypes.createPolicy("w" + mix(2), { createScriptURL: url => url })).createScriptURL(url)
+            try { return construct(kind, [scope.trustedTypes?.isScriptURL(args[0]) ? seal() : url, ...args.slice(1)], as) } catch { return construct(kind, args, as) } finally { apply(revokeObjectURL, URL, [url]) }
         } })
         defineProperty(scope, "Worker", { ...getOwnPropertyDescriptor(scope, "Worker"), value: worker })
+        return me
     }
 })()
