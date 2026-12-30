@@ -10,7 +10,7 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::ffi::c_void;
 use std::io::{Read, Write};
-use std::net::Shutdown;
+use std::net::{Shutdown, TcpStream, ToSocketAddrs, UdpSocket};
 use std::os::unix::fs::OpenOptionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
@@ -131,6 +131,12 @@ pub mod qobject {
         /// The notification is gone, or `clicked`.
         #[qsignal]
         fn notified(self: Pin<&mut Store>, id: i32, clicked: bool);
+        /// Finds out why a site can't be reached. It looks up the name and knocks, so only when the user asks for it.
+        #[qinvokable]
+        fn probe(self: Pin<&mut Store>, host: &QString, port: i32);
+        /// "offline", "names", "unknown", "refused", "silent" or "there", see `reach`.
+        #[qsignal]
+        fn probed(self: Pin<&mut Store>, host: QString, what: QString);
         /// Puts a finished download where the user wants it, or deletes it when `to` is empty.
         #[qinvokable]
         #[cxx_name = "moveFile"]
@@ -320,6 +326,27 @@ pub fn hand_over(address: &str, tries: u32) -> bool {
     let _ = fs::remove_file(&socket);
     *LISTENER.lock().unwrap() = UnixListener::bind(&socket).ok();
     false
+}
+
+/// Why a site can't be reached: "offline", "names" when no name can be looked up, "unknown" when only this one can't,
+/// "refused", "silent", or "there" when it answers.
+// shortcut: looks past a proxy, which would have to be asked instead
+fn reach(host: &str, port: u16) -> &'static str {
+    // a UDP socket sends nothing when it connects, it only asks the system for a way out
+    let out = |from: &str, to: &str| UdpSocket::bind(from).and_then(|s| s.connect(to)).is_ok();
+    let online = || out("0.0.0.0:0", "1.1.1.1:53") || out("[::]:0", "[2606:4700:4700::1111]:53");
+    let Ok(places) = (host, port).to_socket_addrs() else {
+        return if !online() { "offline" } else if ("example.com", 443).to_socket_addrs().is_err() { "names" } else { "unknown" };
+    };
+    let mut what = "silent";
+    for place in places.take(4) {
+        match TcpStream::connect_timeout(&place, Duration::from_secs(4)) {
+            Ok(_) => return "there",
+            Err(e) if e.kind() == io::ErrorKind::ConnectionRefused => what = "refused",
+            Err(_) => {}
+        }
+    }
+    if what == "silent" && !online() { "offline" } else { what }
 }
 
 fn settings() -> Value {
@@ -814,6 +841,14 @@ impl qobject::Store {
 
     fn exists(&self, path: &QString) -> bool { Path::new(&path.to_string()).exists() }
 
+    fn probe(self: Pin<&mut Self>, host: &QString, port: i32) {
+        let (host, qt) = (host.to_string(), self.qt_thread());
+        thread::spawn(move || {
+            let what = reach(&host, port as u16);
+            let _ = qt.queue(move |store| store.probed(QString::from(&host), QString::from(what)));
+        });
+    }
+
     fn move_file(self: Pin<&mut Self>, id: i32, from: &QString, to: &QString, over: bool) {
         let (from, to, qt) = (PathBuf::from(from.to_string()), PathBuf::from(to.to_string()), self.qt_thread());
         thread::spawn(move || {
@@ -916,6 +951,15 @@ fn family(all: &[(u32, u32, u32)], root: u32) -> u32 {
 mod tests {
     use super::*;
     use std::os::unix::fs::PermissionsExt;
+
+    #[test]
+    fn says_why_a_site_is_not_reached() {
+        let there = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = there.local_addr().unwrap().port();
+        assert_eq!(reach("127.0.0.1", port), "there");
+        drop(there);
+        assert_eq!(reach("127.0.0.1", port), "refused");
+    }
 
     #[test]
     fn only_the_own_battery_counts() {

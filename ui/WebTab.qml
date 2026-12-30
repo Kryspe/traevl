@@ -41,6 +41,9 @@ WebEngineView {
     property string guessed            // a host that was typed without http or https in front, so https is only our guess
     property bool refused: false       // by the filters
     property bool broken: false        // an error page is shown instead of the site
+    property var fail: null            // {code, name, url} of what went wrong then. It stays until something else comes, not only until it is asked for
+    property bool asking: false
+    onLoadProgressChanged: if (asking && loadProgress > 10) { asking = false; fail = null }    // 10 is the start, more is an answer
     property var before: null          // what was there when a load began, a download brings it back
     property int agentId: 0            // how an AI agent calls this tab, see Agent.qml
     property var parts: ({})           // the pages inside this page that an agent has seen, by the letters of their refs
@@ -270,7 +273,8 @@ WebEngineView {
     // not in onUrlChanged: `address` would still be the one before
     onAddressChanged: { crashed = false; if (reading && bare(address) !== article) { reading = false; mainFrame.runJavaScript("globalThis.reader?.close(true)", WebEngineScript.ApplicationWorld, () => {}) } came = Date.now(); glance.restart(); win.addressChanged(page); win.keepSession(); if (!url.toString().startsWith(iconHost())) win.tabs.setProperty(index, "favicon", "") }
     onLoadingChanged: load => {
-        if (load.status !== WebEngineView.LoadStartedStatus) {
+        asking = load.status === WebEngineView.LoadStartedStatus
+        if (!asking) {
             trusting = ""
             if (jumping) { history.clear(); jumping = false }    // the page that was left is in `older` or `newer`
             if (!visible && !resting) calm.restart()
@@ -282,6 +286,7 @@ WebEngineView {
             // it answers, but not like that, or not at all
             else if (guessed && !badCert && load.url.toString().startsWith("https:") && win.hostOf(load.url.toString()) === guessed && [-100, -101, -102, -107, -113, -118].includes(load.errorCode)) badCert = { host: guessed, plain: true, guessed: true, can: true }
             else if (guessed && load.errorCode === -105) badCert = { host: guessed, plain: true, missing: true }   // node.js looks like an address too
+            fail = badCert || load.errorCode >= 0 ? null : { code: load.errorCode, name: load.errorString, url: load.url.toString() }    // above 0 the site has a page of its own for it
         } else if (load.isErrorPage) return
         else if (load.status === WebEngineView.LoadStartedStatus) {
             loads++
@@ -291,7 +296,7 @@ WebEngineView {
             arrived = broken = false
             if (!refused) badCert = null    // the refusal can come before or after this
         } else if (load.status === WebEngineView.LoadSucceededStatus) {
-            guessed = ""; arrived = true; came = Date.now(); visited.restart(); glance.restart()
+            fail = null; guessed = ""; arrived = true; came = Date.now(); visited.restart(); glance.restart()
             if (!trusted && /^file:/.test(url.toString())) mainFrame.runJavaScript(`[...document.querySelectorAll("link[rel~=stylesheet],script[src],img[src]")].map(e => e.href || e.src).some(to => /^file:/.test(to) && to !== location.href)`, WebEngineScript.ApplicationWorld, needs => { if (needs && shown) win.offerFiles(page) })
         }
         else if (before && !badCert) { badCert = before.badCert; broken = before.broken; arrived = before.arrived }

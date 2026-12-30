@@ -174,17 +174,19 @@ This is the version for the computer.
 </details>
 
 <details>
-<summary><b>Tabs and windows</b> · 10</summary>
+<summary><b>Tabs and windows</b> · 12</summary>
 
 - **Vertical tabs** at the side, pinned ones on top. The hidden sidebar comes out at the edge of the window.
 - **Everything is back after a restart**, with Back and Forward of every tab.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
+- **Workspaces**, such as School and Work, each with its own list of tabs. Switch with a click above the tabs or with `Ctrl+Alt+W`. Nothing is closed, the hidden tabs rest like any other.
 - **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself, and you can choose 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them. Where a site shows one video at a time, one swipe is one video. Two fingers to the side go back and forward, as in Firefox.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Downloads in the toolbar:** how much is done, how fast it goes and how long it will take.
 - **Each site keeps its own size.**
+- **When a page doesn't load**, it says why in plain words, and one click finds out whether it is your connection or the site.
 - **Closed tabs** come back with `Ctrl+Shift+T`, also after a restart.
 
 </details>
@@ -213,10 +215,12 @@ This is the version for the computer.
 </details>
 
 <details>
-<summary><b>Look and control</b> · 5</summary>
+<summary><b>Look and control</b> · 7</summary>
 
 - **Accent colour** from a wheel, light and dark look, three densities.
 - **Settings with search.** The common ones come first, the rest waits under *More settings*.
+- **Addresses complete themselves** from your history. What you use often and lately comes first.
+- **Search shortcuts:** `yt lofi` searches YouTube, `gh rust` GitHub and `w ponds` Wikipedia. You can add your own.
 - **The shortcuts you know** from Chrome and Firefox, and all of them can be changed. A page gets most of them first, so `Ctrl+B` is bold in an editor and the sidebar elsewhere.
 - **Side buttons of the mouse** go back and forward, a right click on the arrows shows the list.
 - **Undo** for closed tabs, deleted history, removed bookmarks and settings.

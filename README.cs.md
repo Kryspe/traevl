@@ -165,17 +165,19 @@ Tohle je verze pro počítač.
 </details>
 
 <details>
-<summary><b>Karty a okna</b> · 10</summary>
+<summary><b>Karty a okna</b> · 12</summary>
 
 - **Svislé karty** na boku, připnuté nahoře. Skrytý panel vyjede u okraje okna.
 - **Po restartu je všechno zpátky**, včetně Zpět a Vpřed u každé karty.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
+- **Pracovní prostory**, třeba Škola a Práce, každý s vlastním seznamem karet. Přepnete je klepnutím nad kartami nebo přes `Ctrl+Alt+W`. Nic se nezavírá, skryté karty odpočívají jako všechny ostatní.
 - **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Na baterii sám zpomalí na 60 a jde vybrat 120 nebo 60 napořád. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede. Kde web ukazuje jedno video po druhém, jedno přejetí je jedno video. Dva prsty do strany vrací zpět a posouvají vpřed jako ve Firefoxu.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Stahování v horní liště:** kolik je hotovo, jak rychle to jde a jak dlouho ještě potrvá.
 - **Každý web si pamatuje vlastní velikost.**
+- **Když se stránka nenačte**, prohlížeč srozumitelně řekne proč a jedním klepnutím zjistí, jestli je chyba u vás, nebo u webu.
 - **Zavřené karty** vrátí `Ctrl+Shift+T`, i po restartu.
 
 </details>
@@ -204,10 +206,12 @@ Tohle je verze pro počítač.
 </details>
 
 <details>
-<summary><b>Vzhled a ovládání</b> · 5</summary>
+<summary><b>Vzhled a ovládání</b> · 7</summary>
 
 - **Barva zvýraznění** z kola, světlý i tmavý vzhled, tři hustoty.
 - **Nastavení s hledáním.** Nejdřív to běžné, zbytek čeká pod *More settings*.
+- **Adresy se doplňují samy** z vaší historie. První je to, co používáte často a v poslední době.
+- **Zkratky pro hledání:** `yt lofi` hledá na YouTube, `gh rust` na GitHubu a `w rybník` na Wikipedii. Můžete si přidat vlastní.
 - **Zkratky, které znáte** z Chromu a Firefoxu, a všechny se dají změnit. Většinu dostane nejdřív stránka, takže `Ctrl+B` je v editoru tučné písmo a jinde postranní panel.
 - **Boční tlačítka myši** listují zpět a vpřed, pravé tlačítko na šipkách ukáže seznam.
 - **Vrátit zpět** jde zavřené karty, smazanou historii, odebrané záložky i nastavení.

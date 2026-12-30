@@ -71,23 +71,35 @@ Item {
     property var hosts: []
     property var origins: ({})
     property var hostsOf: null         // the history they were taken from
+    /// What a visited page is worth when several fit: how often they were there, and lately counts more.
+    function worth(p) { const days = (Date.now() - (p.at ?? 0)) / 864e5; return (p.n ?? 1) * (days < 4 ? 4 : days < 14 ? 2 : days < 60 ? 1 : 0.3) }
     function hostOf(url) { return (/^https?:\/\/(?:www\.)?([^\/?#@]+)(?=[\/?#]|$)/.exec(url) ?? ["", ""])[1] }
     function hostLike(text) {
         const start = text.toLowerCase()
         if (!/^[^\s\/?#@]+$/.test(start) || /^[\d.:]+$|^localhost/.test(start)) return ""   // nobody wants another device than the one they typed
         if (hostsOf !== history) {
-            const count = Object.create(null), from = Object.create(null), engine = hostOf(Cfg.searchUrl)
+            const count = Object.create(null), value = Object.create(null), from = Object.create(null), engine = hostOf(Cfg.searchUrl)
             for (const list of [bookmarks, history]) for (const p of list) {
                 const host = hostOf(p.url)
                 if (!host || host === engine) continue     // every search is a page of its own
                 count[host] = (count[host] ?? 0) + (list === bookmarks ? 5 : p.n ?? 1)
+                value[host] = (value[host] ?? 0) + (list === bookmarks ? 5 : worth(p))
                 if (!from[host]?.startsWith("https:")) from[host] = p.url.match(/^\w+:\/\/[^\/?#]+/)[0]
             }
             origins = from
-            hosts = Object.keys(count).filter(h => count[h] > 2).sort((a, b) => count[b] - count[a])
+            hosts = Object.keys(count).filter(h => count[h] > 2).sort((a, b) => value[b] - value[a])
             hostsOf = history
         }
         return origins[start] ? "" : hosts.find(h => h.startsWith(start)) ?? ""
+    }
+    /// "yt lofi" searches YouTube: the first word is one of their shortcuts and something comes after it.
+    function shortcutOf(text) {
+        const [, key, words] = /^\s*(\S+)\s+(\S.*)$/.exec(text) ?? []
+        for (const line of key ? Cfg.v.shortcuts.split("\n") : []) {
+            const [, name, url] = /^\s*(\S+)\s+(https?:\/\/\S*%s\S*)\s*$/.exec(line) ?? []
+            if (name?.toLowerCase() === key.toLowerCase()) return { words, url, site: hostOf(url) }
+        }
+        return null
     }
     /// Where a completed name really is, with www perhaps. Never without encryption.
     function safeOf(host) { const from = origins[host.toLowerCase()]; return typeof from === "string" && from.startsWith("https:") ? from : host }
@@ -104,7 +116,7 @@ Item {
         if (!words.length) return []
         const fits = p => { const all = plainOf(p); return words.every(w => all.includes(w)) }
         const seen = new Set(), found = []
-        const often = history.filter(fits).sort((a, b) => (b.n ?? 1) - (a.n ?? 1))
+        const often = history.filter(fits).sort((a, b) => worth(b) - worth(a))
         // something of each kind first, then whatever there is
         for (const [kind, list, most] of [["tab", tabs, 2], ["bookmark", bookmarks, 3], ["history", often, 7], ["tab", tabs, 7], ["bookmark", bookmarks, 7]]) {
             let n = 0

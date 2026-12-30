@@ -10,7 +10,10 @@ Item {
 
     readonly property var defaults: ({
         welcomed: false,
-        startWith: "tabs", homeUrl: "", search: "duckduckgo", searchUrl: "", confirmClose: false,
+        startWith: "tabs", homeUrl: "", search: "duckduckgo", searchUrl: "",
+        shortcuts: "yt https://www.youtube.com/results?search_query=%s\ngh https://github.com/search?q=%s\nw https://en.wikipedia.org/w/index.php?search=%s",
+        spaces: [],
+        confirmClose: false,
         homeSearch: true, homeBookmarks: true, homeRecent: true,
 
         theme: "dark", accent: "", corners: "soft", density: "normal", font: "Source Sans 3", fontSize: 100, motion: true, titleBar: "auto",

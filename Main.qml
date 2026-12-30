@@ -57,7 +57,7 @@ ApplicationWindow {
     /// Next to the page that is open. Without `page` the tab used last before this one.
     function sideBySide(page) {
         if (!page) {
-            for (let i = 0; i < tabs.count; i++) { const p = pageAt(i); if (p !== view && !p.home && !p.job && (!page || p.used > page.used)) page = p }
+            for (let i = 0; i < tabs.count; i++) { const p = pageAt(i); if (p !== view && !p.home && !p.job && inSpace(i) && (!page || p.used > page.used)) page = p }
             if (!page) { say("Open a second page first"); return }
         }
         if (view.home || page === view) return
@@ -156,6 +156,7 @@ ApplicationWindow {
         { id: "downloads", name: "Downloads", keys: "Ctrl+Shift+Y", run: () => show("downloads") },
         { id: "settings", name: "Settings", keys: "Ctrl+,", run: () => settings("") },
         { id: "split", name: "Two pages side by side", keys: "Ctrl+Alt+S", run: () => split ? alone() : sideBySide() },
+        { id: "space", name: "Next workspace", keys: "Ctrl+Alt+W", run: () => spaces.length ? goSpace(spaces[(spaces.findIndex(s => s.id === space) + 1) % spaces.length].id) : Cfg.priv || spaceEditor.edit(null) },
         { id: "sidebar", name: "Show or hide the sidebar", keys: "Ctrl+B", run: () => toggleSide() },
         { id: "private", name: "New private window", keys: "Ctrl+Shift+P", run: () => Store.private_window("") },
         { id: "zoomIn", name: "Zoom in", keys: "Ctrl++", more: ["Ctrl+="], run: () => zoom(1) },
@@ -172,7 +173,7 @@ ApplicationWindow {
     /// Settings or a list lie over the page: keys that would change the page only put them away.
     function uncover() { const was = place !== ""; place = ""; return was }
     /// Through the user's own tabs, those of agents are left out.
-    function cycle(by) { const own = groupEnd(""); select(current < own ? (current + by + own) % own : by > 0 ? 0 : own - 1) }
+    function cycle(by) { const own = listed(), at = own.indexOf(current); select(own[at >= 0 ? (at + by + own.length) % own.length : by > 0 ? 0 : own.length - 1]) }
     function keysOf(id) { return Cfg.v.keys[id] ?? actions.find(a => a.id === id).keys }
     function entry(id, glyph, off) { const a = actions.find(a => a.id === id); return { name: a.name, glyph, keys: keysOf(id), run: a.run, off } }
 
@@ -189,13 +190,66 @@ ApplicationWindow {
         else { if (at <= current) current++; pageAt(at).wake(); rankTabs() }
         return pageAt(at)
     }
-    function put(at, url, job) { tabs.insert(at, { title: url ? url.replace(/^\w+:\/\/(www\.)?/, "") : "New tab", favicon: "", start: url, pinned: false, audible: false, muted: false, asleep: !!url, paused: false, job }) }
+    function put(at, url, job) { tabs.insert(at, { title: url ? url.replace(/^\w+:\/\/(www\.)?/, "") : "New tab", favicon: "", start: url, pinned: false, audible: false, muted: false, asleep: !!url, paused: false, job, space }) }
 
     // The user's own tabs come first, then those of each agent's job, together.
     function groupEnd(job) {
         for (let i = tabs.count - 1; i >= 0; i--) if (tabs.get(i).job === job) return i + 1
         return job ? tabs.count : 0
     }
+
+    // --- workspaces: every tab of the user is in one, and only those of the open one are listed ---
+    readonly property var spaces: Cfg.priv ? [] : Cfg.v.spaces     // [{id, name}], none or at least two. The first one has the id ""
+    property string space: ""
+    // when one is removed, or all of them with the settings, its tabs go to the first one that is left
+    onSpacesChanged: { for (let i = 0; i < tabs.count; i++) tabs.setProperty(i, "space", spaceOf(tabs.get(i).space)); space = spaceOf(space) }
+    function spaceOf(id) { return spaces.some(s => s.id === id) ? id : spaces[0]?.id ?? "" }
+    function inSpace(i) { const t = tabs.get(i); return !!t.job || t.pinned || t.space === space }
+    /// The places of the user's own tabs that are listed now.
+    function listed() { const list = []; for (let i = 0; i < groupEnd(""); i++) if (inSpace(i)) list.push(i); return list }
+    /// What is shown when the tab at i has gone: the one after it or before it, but not from the user's tabs into those of an agent.
+    function near(i, job) {
+        const list = []
+        for (let t = 0; t < tabs.count; t++) if (tabs.get(t).job === job && inSpace(t)) list.push(t)
+        return list.find(t => t >= i) ?? list.pop() ?? listed().pop() ?? -1
+    }
+    function lastIn(fits) { let best = -1; for (let i = 0; i < groupEnd(""); i++) if (fits(tabs.get(i)) && (best < 0 || pageAt(i).used > pageAt(best).used)) best = i; return best }
+    function goSpace(id) {
+        if (id === space) { place = ""; return }
+        space = id
+        const last = lastIn(t => !t.pinned && t.space === id)
+        if (last >= 0) select(last); else newTab()
+        keepSession()
+    }
+    function addSpace(name, page) {
+        const id = Date.now().toString(36)
+        Cfg.set("spaces", [...(spaces.length ? spaces : [{ id: "", name: "Main" }]), { id, name }])
+        if (page && placeOf(page) >= 0) toSpace(page, id); else goSpace(id)
+    }
+    function renameSpace(id, name) { Cfg.set("spaces", spaces.map(s => s.id === id ? { id, name } : s)) }
+    function dropSpace(id) {
+        const left = spaces.filter(s => s.id !== id), name = spaces.find(s => s.id === id)?.name
+        Cfg.set("spaces", left.length > 1 ? left : [])
+        keepSession()
+        say(`“${name}” is gone. Its tabs are ${left.length > 1 ? `in “${left[0].name}”` : "with the others"}.`)
+    }
+    function toSpace(page, id) {
+        const i = placeOf(page)
+        if (inPair(page)) pair = null
+        tabs.setProperty(i, "space", id)
+        if (page === view) { const next = near(i, ""); if (next >= 0) select(next, true); else newTab() }
+        keepSession()
+        say(`Moved to “${spaces.find(s => s.id === id)?.name}”`, "Go there", () => { if (placeOf(page) >= 0) select(placeOf(page)) })
+    }
+    function spaceMenu(button, s) {
+        popup.under(button, [
+            ...(s ? [] : [...spaces.map(o => ({ name: o.name, glyph: o.id === space ? "check" : "folder", run: () => goSpace(o.id) })), null, { name: "New workspace…", glyph: "plus", run: () => spaceEditor.edit(null) }]),
+            { name: "Rename…", glyph: "pencil", run: () => spaceEditor.edit(s ?? spaces.find(o => o.id === space)) },
+            { name: "Remove, keep its tabs", glyph: "trash", run: () => dropSpace(s ? s.id : space) }
+        ], true)
+    }
+    SpaceEditor { id: spaceEditor; parent: Overlay.overlay; win: browserWindow }
+
     /// A tab for an agent. Whatever the user is doing goes on.
     function openFor(job, url) {
         const at = groupEnd(job)
@@ -217,6 +271,7 @@ ApplicationWindow {
     }
     function take(i) {
         const page = pageAt(i)
+        if (!page.lent) tabs.setProperty(i, "space", space)   // a lent one goes back where it was
         page.audioMuted = page.lent = false
         moveTo(page, "")
     }
@@ -245,7 +300,7 @@ ApplicationWindow {
     /// All of them are asked together, so that no question covers another one.
     function closeOthers(page, those) {
         const list = []
-        for (let i = 0; i < tabs.count; i++) if (those ? those.includes(pageAt(i)) : pageAt(i) !== page && !tabs.get(i).pinned && tabs.get(i).job === page.job) list.push(pageAt(i))
+        for (let i = 0; i < tabs.count; i++) if (those ? those.includes(pageAt(i)) : pageAt(i) !== page && !tabs.get(i).pinned && tabs.get(i).job === page.job && inSpace(i)) list.push(pageAt(i))
         select(page.index)
         if (!askAll(() => { if (placeOf(page) >= 0) closeOthers(page, list) }, list)) {
             const before = new Set(closed.map(c => c.id))
@@ -269,6 +324,7 @@ ApplicationWindow {
         place = ""
         current = i
         view = pageAt(i)
+        if (!tabs.get(i).job && !tabs.get(i).pinned) space = tabs.get(i).space
         finding = false
         linkUnder = ""
         view.used = Date.now()
@@ -332,7 +388,7 @@ ApplicationWindow {
             list.length === 1 ? "Close anyway" : `Close all ${list.length}`, () => go(list))   // the others are asked again: meanwhile somebody may have written in them
     }
     function closeTab(i) {
-        const p = pageAt(i), from = p.from, job = tabs.get(i).job
+        const p = pageAt(i), from = p.from, job = tabs.get(i).job, blank = p.home
         if (inPair(p)) pair = null
         dropAsks(p)
         against = against.filter(a => a.page !== p)
@@ -352,21 +408,20 @@ ApplicationWindow {
             keepSession()
             return
         }
-        // the one after it, but not from the user's tabs into those of an agent
-        const last = i === tabs.count - 1 || i > 0 && tabs.get(i + 1).job !== job && tabs.get(i - 1).job === job
-        const next = last ? i - 1 : i
         const wasPlace = place
         tabs.remove(i)
         const back = placeOf(from)
         if (groupEnd("") === 0) { put(0, "", ""); select(0, true); focusAddress() }   // never into a tab of an agent
         else {
-            const may = t => t >= 0 && t < tabs.count && ["", job].includes(tabs.get(t).job)
-            select(may(back) ? back : may(next) ? next : groupEnd("") - 1, true)
+            const next = back >= 0 && ["", job].includes(tabs.get(back).job) && inSpace(back) ? back : near(i, job)
+            if (next >= 0) select(next, true)
+            else if (blank) select(lastIn(() => true), true)     // the workspace is empty and stays so
+            else { open(""); focusAddress() }
         }
         place = wasPlace
     }
     /// What is remembered of a tab that goes. quiet: never written down.
-    function shut(p, at) { return { id: `${Date.now()} ${Math.random()}`, url: p.address, title: p.title, trail: p.trail(), at, quiet: !Lib.keeps } }
+    function shut(p, at) { return { id: `${Date.now()} ${Math.random()}`, url: p.address, title: p.title, trail: p.trail(), at, space: tabs.get(at).space, quiet: !Lib.keeps } }
     function reopen(quietly, which) {
         const last = which ? closed.find(c => c.id === which.id) : closed[closed.length - 1]     // perhaps another window has opened it, or something was deleted from it
         if (!last) return
@@ -381,6 +436,8 @@ ApplicationWindow {
             rankTabs()
             warm.restart()
         } else page = open(last.url, quietly)
+        tabs.setProperty(page.index, "space", spaceOf(last.space ?? space))
+        if (page === view) space = tabs.get(page.index).space
         page.older = last.trail.pages.slice(0, last.trail.at)
         page.newer = last.trail.pages.slice(last.trail.at + 1)
         const own = []
@@ -395,6 +452,7 @@ ApplicationWindow {
     function pin(i) {
         const on = !tabs.get(i).pinned
         tabs.setProperty(i, "pinned", on)
+        if (!on) tabs.setProperty(i, "space", space)
         let pinned = 0
         for (let n = 0; n < tabs.count; n++) if (tabs.get(n).pinned) pinned++
         tabs.move(i, on ? pinned - 1 : pinned, 1)   // pinned tabs come first
@@ -503,6 +561,9 @@ ApplicationWindow {
             ...(job || pageAt(i).home || view.home ? [] : [split && inPair(pageAt(i)) ? { name: "Show one page again", glyph: "layout-columns", run: alone } : { name: "Show next to the open page", glyph: "layout-columns", off: i === current, run: act(() => sideBySide(page)) }]),
             null,
             ...(job || pageAt(i).home ? [] : [{ name: "Move to a new window", glyph: "external-link", off: tabs.count < 2, run: act(() => moveOut(page)) }]),
+            ...(job || Cfg.priv || tabs.get(i).pinned || pageAt(i).home ? [] : [{ name: "Move to a workspace", glyph: "folder", run: act(i => popup.at([
+                ...spaces.filter(s => s.id !== tabs.get(i).space).map(s => ({ name: s.name, glyph: "folder", run: act(() => toSpace(page, s.id)) })),
+                ...(spaces.length ? [null] : []), { name: "New workspace…", glyph: "plus", run: act(() => spaceEditor.edit(null, page)) }])) }]),
             { name: "Close", glyph: "x", run: act(askClose) },
             { name: "Close other tabs", off: tabs.count < 2, run: act(() => closeOthers(page)) },
             Object.assign(entry("reopen", "arrow-back-up"), { off: !closed.length })
@@ -515,7 +576,7 @@ ApplicationWindow {
         place = ""
         clearView()
         // also where the last visit wasn't encrypted: anyone on the network could have made that one up
-        const url = blocker.toUrl(text, Cfg.searchUrl)
+        const short = Lib.shortcutOf(text), url = short ? blocker.toUrl("? " + short.words, short.url) : blocker.toUrl(text, Cfg.searchUrl)
         view.words = text.trim()
         view.guessed = url === "https://" + text.trim() ? hostOf(url) : ""
         view.url = url
@@ -859,7 +920,7 @@ ApplicationWindow {
     /// A tab as it is written down.
     function tabOf(i, again) {
         const page = pageAt(i), url = page?.address
-        return !url ? null : { url, title: tabs.get(i).title, icon: tabs.get(i).favicon, pinned: tabs.get(i).pinned, again: !!again, job: page.lent ? "" : tabs.get(i).job, open: i === current, side: pair?.left === page ? "left" : pair?.right === page ? "right" : undefined, used: page.used, trail: Lib.keeps ? page.trail() : null }
+        return !url ? null : { url, title: tabs.get(i).title, icon: tabs.get(i).favicon, pinned: tabs.get(i).pinned, again: !!again, job: page.lent ? "" : tabs.get(i).job, space: tabs.get(i).space || undefined, open: i === current, side: pair?.left === page ? "left" : pair?.right === page ? "right" : undefined, used: page.used, trail: Lib.keeps ? page.trail() : null }
     }
     Timer { id: sessionTime; interval: 1500; onTriggered: win.writeSession() }
     function restore() {
@@ -878,7 +939,7 @@ ApplicationWindow {
         const sides = {}
         for (const t of list) {
             const job = agent?.find(t.job)?.key ?? "", place = groupEnd(job)
-            tabs.insert(place, { title: t.title || t.url, favicon: t.icon ?? "", start: t.url, pinned: !!t.pinned, audible: false, muted: false, asleep: true, paused: false, job })
+            tabs.insert(place, { title: t.title || t.url, favicon: t.icon ?? "", start: t.url, pinned: !!t.pinned, audible: false, muted: false, asleep: true, paused: false, job, space: spaceOf(t.space) })
             const page = pageAt(place)
             page.used = Number(t.used) || 0
             const pages = Array.isArray(t.trail?.pages) ? t.trail.pages.filter(p => typeof p === "string") : [], at = pages[t.trail?.at] === t.url ? t.trail.at : pages.lastIndexOf(t.url)
@@ -1247,7 +1308,7 @@ ApplicationWindow {
             sequence: "Ctrl+" + (index + 1)
             context: Qt.ApplicationShortcut
             enabled: win.mine
-            onActivated: { const own = win.groupEnd(""); if (index === 8) win.select(own - 1); else if (index < own) win.select(index) }
+            onActivated: { const own = win.listed(); if (index === 8) win.select(own[own.length - 1]); else if (index < own.length) win.select(own[index]) }
         }
     }
     Shortcut {
@@ -1383,7 +1444,8 @@ ApplicationWindow {
                         function search(text) {
                             const open = []
                             for (let i = 0; i < tabList.count; i++) { const p = win.pageAt(i); if (!p.home && i !== win.current) open.push({ url: p.address, title: tabList.get(i).title, tab: i }) }
-                            found = Lib.suggest(text, open)
+                            const short = Lib.shortcutOf(text)
+                            found = [...(short ? [{ kind: "search", url: text, title: short.words, site: short.site, tab: -1 }] : []), ...Lib.suggest(text, open)]
                             index = -1
                             found.length ? open_() : close()
                         }
@@ -1409,9 +1471,9 @@ ApplicationWindow {
                                     background: Rectangle { radius: Cfg.radius; color: hints.index === hint.index || hint.hovered ? Cfg.surface3 : "transparent" }
                                     contentItem: RowLayout {
                                         spacing: 10
-                                        Icon { name: ({ tab: "external-link", bookmark: "star", history: "clock" })[hint.modelData.kind]; Layout.leftMargin: 6 }
+                                        Icon { name: ({ tab: "external-link", bookmark: "star", history: "clock", search: "search" })[hint.modelData.kind]; Layout.leftMargin: 6 }
                                         Txt { text: hint.modelData.title; Layout.maximumWidth: hint.width * 0.5 }
-                                        Txt { text: hint.modelData.kind === "tab" ? "Switch to this tab" : hint.modelData.url; size: 13; color: Cfg.text3; Layout.fillWidth: true }
+                                        Txt { text: hint.modelData.kind === "tab" ? "Switch to this tab" : hint.modelData.kind === "search" ? "Search on " + hint.modelData.site : hint.modelData.url; size: 13; color: Cfg.text3; Layout.fillWidth: true }
                                     }
                                 }
                             }
@@ -1475,9 +1537,11 @@ ApplicationWindow {
             Layout.topMargin: 4
             Layout.bottomMargin: 4
             spacing: 4
+            Btn { visible: win.spaces.length > 0; quiet: true; glyph: "folder"; text: win.spaces.find(s => s.id === win.space)?.name ?? ""; hint: "Workspaces (" + win.keysOf("space") + ")"; onClicked: win.spaceMenu(this) }
             Btn { visible: strip.long; quiet: true; glyph: "chevron-right"; rotation: 180; enabled: !strip.atXBeginning; hint: "Earlier tabs"; onClicked: strip.shift(-1) }
             ListView {
                 id: strip
+                readonly property int shown: { win.space; let n = 0; for (let i = 0; i < tabList.count; i++) if (win.inSpace(i)) n++; return n }
                 readonly property bool long: contentWidth > win.width - Cfg.rowHeight - 4 * Cfg.gap
                 function shift(by) { slide.stop(); slide.to = Math.max(0, Math.min(contentWidth - width, contentX + by * width * 0.6)); slide.start() }
                 NumberAnimation { id: slide; target: strip; property: "contentX"; duration: 160; easing.type: Easing.OutCubic }
@@ -1485,12 +1549,11 @@ ApplicationWindow {
                 Layout.preferredWidth: Math.min(contentWidth, win.width - Cfg.rowHeight * (long ? 3 : 1) - (long ? 6 : 4) * Cfg.gap)
                 Layout.preferredHeight: Cfg.rowHeight
                 orientation: ListView.Horizontal
-                spacing: 4
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 model: Cfg.v.tabs === "top" ? tabList : null
                 currentIndex: win.current
-                delegate: TabRow { win: browserWindow; flat: true; width: pinned ? Cfg.rowHeight + 6 : Math.max(150, Math.min(220, (win.width - 70) / tabList.count - 4)); onMenu: browserWindow.tabMenu(index) }
+                delegate: TabRow { win: browserWindow; flat: true; wide: pinned ? Cfg.rowHeight + 6 : Math.max(150, Math.min(220, (win.width - 70) / Math.max(1, strip.shown) - 4)); onMenu: browserWindow.tabMenu(index) }
             }
             Btn { visible: strip.long; quiet: true; glyph: "chevron-right"; enabled: !strip.atXEnd; hint: "Later tabs"; onClicked: strip.shift(1) }
             Btn { quiet: true; glyph: "plus"; hint: "New tab (" + win.keysOf("newTab") + ")"; onClicked: win.newTab() }
@@ -1543,6 +1606,23 @@ ApplicationWindow {
                     spacing: 4
 
                     Btn { visible: Cfg.v.tabs !== "top"; Layout.fillWidth: true; glyph: "plus"; text: "New tab"; hint: "New tab (" + win.keysOf("newTab") + ")"; onClicked: win.newTab() }
+                    Flow {   // workspaces
+                        visible: win.spaces.length > 0 && Cfg.v.tabs !== "top"
+                        Layout.fillWidth: true
+                        spacing: 4
+                        Repeater {
+                            model: win.spaces
+                            Btn {
+                                required property var modelData
+                                quiet: true
+                                on: modelData.id === win.space
+                                text: modelData.name
+                                onClicked: win.goSpace(modelData.id)
+                                TapHandler { acceptedButtons: Qt.RightButton; onTapped: win.spaceMenu(parent, parent.modelData) }
+                            }
+                        }
+                        Btn { quiet: true; glyph: "plus"; glyphSize: 15; hint: "New workspace"; onClicked: spaceEditor.edit(null) }
+                    }
                     Flow {   // pinned tabs
                         visible: Cfg.v.tabs !== "top"
                         Layout.fillWidth: true
@@ -1576,12 +1656,11 @@ ApplicationWindow {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
                         clip: true
-                        spacing: 2
                         boundsBehavior: Flickable.StopAtBounds
                         model: Cfg.v.tabs === "top" ? null : tabList
                         currentIndex: win.current
                         ScrollBar.vertical: Bar {}
-                        delegate: TabRow { win: browserWindow; width: list.width; onMenu: browserWindow.tabMenu(index) }
+                        delegate: TabRow { win: browserWindow; onMenu: browserWindow.tabMenu(index) }
                         section.property: "job"
                         section.delegate: JobHead { win: browserWindow; width: list.width }
                     }
@@ -1780,6 +1859,11 @@ ApplicationWindow {
                                 Btn { main: true; text: "Load it again"; anchors.horizontalCenter: parent.horizontalCenter; onClicked: win.reload() }
                             }
                         }
+                        Fault {
+                            win: browserWindow
+                            visible: !browserWindow.place && !!fail && !browserWindow.view.badCert && !browserWindow.view.crashed
+                            x: browserWindow.view?.x ?? 0; width: browserWindow.view?.width ?? 0; height: parent.height
+                        }
                         Rectangle {
                             id: warning
                             readonly property var bad: win.view?.badCert ?? null
@@ -1895,7 +1979,7 @@ ApplicationWindow {
 
     function mainMenu() {
         popup.under(menuButton, [
-            entry("newTab", "plus"), entry("window", "external-link"), entry("private", "eye-off"), entry("reopen", "arrow-back-up", !closed.length), null,
+            entry("newTab", "plus"), entry("window", "external-link"), entry("private", "eye-off"), entry("reopen", "arrow-back-up", !closed.length), ...(Cfg.priv ? [] : [{ name: "New workspace…", glyph: "folder", run: () => spaceEditor.edit(null) }]), null,
             entry("bookmarks", "bookmarks"), entry("history", "history"), entry("downloads", "download"), null,
             entry("find", "file-search", view.home), entry("zoomIn", "zoom-in", view.home), entry("zoomOut", "zoom-out", view.home), entry("print", "printer", view.home), entry("fullscreen", "maximize"), entry("devtools", "code", view.home), null,
             entry("settings", "settings"), { name: "Help and about", glyph: "help", run: () => settings("about") }, entry("quit", "x")

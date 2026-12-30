@@ -28,6 +28,7 @@ Rectangle {
             { head: "Search" },
             { key: "search", type: "pick", name: "Search with", about: "Used when you type words in the address field.", options: Cfg.searches },
             { key: "searchUrl", type: "text", name: "Address of my search", warn: "Write %s where the words go.", hint: "https://example.com/?q=%s", when: () => Cfg.v.search === "custom" },
+            { key: "shortcuts", type: "lines", name: "Search shortcuts", words: "keyword bang youtube github wikipedia yt gh", about: "“yt lofi” in the address field searches YouTube. One on each line: a short word, then the address with %s where the words go." },
             { head: "Writing" },
             { type: "spell", name: "Check spelling in", words: "spelling spellcheck dictionary language grammar pravopis", about: "Words that aren't in the dictionary get a wavy line. Click one with the right button to correct it. The dictionaries of LibreOffice are downloaded once, and what you write never leaves this computer." },
             { head: "Files and bookmarks" },

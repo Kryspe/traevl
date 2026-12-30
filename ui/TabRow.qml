@@ -13,6 +13,7 @@ AbstractButton {
     required property bool audible
     required property bool muted
     required property string job
+    required property string space
     required property bool asleep
     required property bool paused
     required property var win
@@ -23,8 +24,16 @@ AbstractButton {
     readonly property bool beside: win.split && win.inPair(win.pageAt(index))
     signal menu()
 
-    visible: !pinned || flat
-    height: !pinned || flat ? Cfg.rowHeight : 0
+    // pinned ones and those of agents are in every workspace
+    readonly property bool here: pinned ? flat : !!job || space === win.space
+    property int wide: 0           // in the strip
+    // the gap belongs to the tab, so that hidden ones leave none
+    visible: here
+    width: flat ? here ? wide + 4 : 0 : ListView.view.width
+    height: flat ? Cfg.rowHeight : here ? Cfg.rowHeight + 2 : 0
+    rightInset: flat ? 4 : 0
+    bottomInset: flat ? 0 : 2
+    bottomPadding: bottomInset
     Accessible.name: title
     Accessible.role: Accessible.PageTab
     onClicked: win.select(index)
@@ -48,7 +57,7 @@ AbstractButton {
         border.color: Cfg.text
     }
     leftPadding: 10
-    rightPadding: 4
+    rightPadding: 4 + rightInset
     contentItem: RowLayout {
         spacing: 9
         Item {
