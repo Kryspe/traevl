@@ -38,7 +38,7 @@ pub mod qobject {
         fn use_token(token: &QString);
         fn fastest_screen() -> f64;
         fn let_touchpads_glide();
-        fn draw_at_most(pictures: i32);
+        fn draw_at_most(pictures: i32, watched: i32);
         fn rest_unseen(rest: bool);
     }
 
@@ -153,10 +153,10 @@ pub mod qobject {
         #[qinvokable]
         #[cxx_name = "pageFirst"]
         fn page_first(self: &Store, keys: &QString);
-        /// How many pictures a second the windows and pages may draw at most.
+        /// How many pictures a second the windows and pages may draw at most, and how many while the user only watches.
         #[qinvokable]
         #[cxx_name = "setPace"]
-        fn set_pace(self: &Store, pictures: i32);
+        fn set_pace(self: &Store, pictures: i32, watched: i32);
         /// Whether pages may stop drawing while nobody can see the window.
         #[qinvokable]
         #[cxx_name = "restUnseen"]
@@ -859,7 +859,7 @@ impl qobject::Store {
 
     fn page_first(&self, keys: &QString) { qobject::page_first(keys) }
 
-    fn set_pace(&self, pictures: i32) { qobject::draw_at_most(pictures) }
+    fn set_pace(&self, pictures: i32, watched: i32) { qobject::draw_at_most(pictures, watched) }
 
     fn rest_unseen(&self, rest: bool) { qobject::rest_unseen(rest) }
 

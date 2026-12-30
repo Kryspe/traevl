@@ -34,15 +34,17 @@ Item {
         aiIgpu: false, aiEnter: true, aiWidth: 380, aiFont: 100,
         agent: true, agentPaused: false, agentEval: true, agentBlocked: "", agentAsk: "risky", agentModel: "claude-sonnet-5-6", agentEffort: "medium",
 
-        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, pace: "screen", batteryPace: "60", cacheMb: 200, flags: "",
+        keepTabs: 10, sleep: 120, freeze: true, freezeAfter: 15, isolate: true, shareProcesses: true, gpu: true, pace: "auto", batteryPace: "60", cacheMb: 200, flags: "",
         openAt: "", userAgent: "", devtools: "right", scripts: true, extensions: [], keys: {}
     })
     readonly property var first: load()    // what the browser started with
     property var v: first
-    readonly property int pace: Math.min(...[v.pace, onBattery ? v.batteryPace : "screen"].map(p => p === "screen" ? 1000 : Number(p)))    // pictures a second
+    readonly property int pace: Math.min(...[v.pace, onBattery ? v.batteryPace : "screen"].map(p => Number(p) || 1000))    // pictures a second
+    readonly property int watched: v.pace === "auto" ? 60 : 1000     // the same while the user does nothing
     property bool onBattery: Store.onBattery()
-    onPaceChanged: Store.setPace(pace)
-    Component.onCompleted: Store.setPace(pace)
+    onPaceChanged: Store.setPace(pace, watched)
+    onWatchedChanged: Store.setPace(pace, watched)
+    Component.onCompleted: Store.setPace(pace, watched)
     Timer {
         interval: 10000; repeat: true; triggeredOnStart: true
         running: cfg.v.batteryPace !== "screen" && Qt.application.state === Qt.ApplicationActive

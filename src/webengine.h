@@ -362,15 +362,25 @@ class Pace : public QObject {
     struct Window { qint64 drawn = -1000, due = 0; };
     QHash<QObject *, Window> windows;
     QElapsedTimer clock;
+    qint64 used = 0; // when the user last did something
 
 public:
-    qint64 gap = 0; // ms between two pictures
+    qint64 quick = 0, calm = 0; // ms between two pictures, while the user does something and otherwise
     Pace() { clock.start(); }
     bool eventFilter(QObject *object, QEvent *event) override {
-        if (event->type() != QEvent::UpdateRequest || !object->isWindowType())
+        if (!object->isWindowType())
             return false;
-        Window &window = windows[object];
         const qint64 now = clock.elapsed();
+        switch (event->type()) {
+        case QEvent::MouseMove: case QEvent::MouseButtonPress: case QEvent::MouseButtonRelease: case QEvent::Wheel: case QEvent::KeyPress: case QEvent::KeyRelease:
+        case QEvent::TouchBegin: case QEvent::TouchUpdate: case QEvent::TouchEnd: case QEvent::NativeGesture:
+            used = now;
+            return false;
+        case QEvent::UpdateRequest: break;
+        default: return false;
+        }
+        const qint64 gap = now - used < 3000 ? quick : calm; // long enough for a page that glides on
+        Window &window = windows[object];
         if (now - window.drawn >= gap - gap / 5) { // a screen of just that speed that is a little early shall not miss a picture
             window.drawn = now;
             return false;
@@ -382,11 +392,13 @@ public:
         return true;
     }
 };
-inline void draw_at_most(int pictures) {
+inline void draw_at_most(int pictures, int watched) {
     static Pace *filter = nullptr;
     if (!filter)
         QCoreApplication::instance()->installEventFilter(filter = new Pace);
-    filter->gap = pictures < 1000 ? 1000 / std::max(pictures, 1) : 0;
+    const auto gap = [](int pictures) { return pictures < 1000 ? 1000 / std::max(pictures, 1) : 0; };
+    filter->quick = gap(pictures);
+    filter->calm = gap(std::min(pictures, watched));
 }
 
 // Pages wait while nobody can see their window. Desktops then ask for no more pictures, or, like niri, for one a second, and each time Qt says

@@ -1,4 +1,5 @@
 """Pages keep up with a fast screen: a hidden 240 Hz desktop on the real graphics card. After an update of Qt this tells whether store::full_rate still works."""
+import ctypes
 from common import *
 if not shutil.which("gamescope") or not os.path.exists("/dev/dri/renderD128"): print("no gamescope or graphics card, so nothing is tested\n0/0"); raise SystemExit
 PAGE = """<title>F</title><body style='height:90000px;background:linear-gradient(teal,black)'><script>let n=0,s;const f=t=>{s??=t;n++;scrollTo(0,t/2%60000);
@@ -26,7 +27,28 @@ class Screen:
         os.killpg(self.p.pid, signal.SIGTERM); time.sleep(1)
         try: os.killpg(self.p.pid, signal.SIGKILL)
         except ProcessLookupError: pass
-a = Screen(95)
+class Mouse:
+    """Moves the pointer of such a desktop, through the same door as remote desktops (libei)."""
+    def __init__(self, screen):
+        self.ei = ei = ctypes.CDLL("libei.so.1"); P = ctypes.c_void_p
+        for name, back, *takes in [("new_sender", P, P), ("setup_backend_socket", ctypes.c_int, P, ctypes.c_char_p), ("dispatch", None, P), ("get_event", P, P), ("event_unref", P, P), ("event_get_type", ctypes.c_int, P), ("event_get_seat", P, P), ("event_get_device", P, P), ("device_ref", P, P),
+                                   ("device_start_emulating", None, P, ctypes.c_uint32), ("device_pointer_motion", None, P, ctypes.c_double, ctypes.c_double), ("device_frame", None, P, ctypes.c_uint64), ("now", ctypes.c_uint64, P), ("device_has_capability", ctypes.c_bool, P, ctypes.c_int)]:
+            f = getattr(ei, "ei_" + name); f.restype = back; f.argtypes = takes
+        door = next((screen.battery.parents[1] / "run").glob("gamescope-*-ei")); self.me = P(ei.ei_new_sender(None)); assert ei.ei_setup_backend_socket(self.me, str(door).encode()) == 0
+        self.device = None
+        for _ in range(60):
+            ei.ei_dispatch(self.me)
+            while e := ei.ei_get_event(self.me):
+                kind = ei.ei_event_get_type(e)
+                if kind == 3: ei.ei_seat_bind_capabilities(P(ei.ei_event_get_seat(e)), ctypes.c_int(1), P(None))   # a pointer
+                if kind == 8 and ei.ei_device_has_capability(ei.ei_event_get_device(e), 1): self.device = P(ei.ei_device_ref(ei.ei_event_get_device(e))); ei.ei_device_start_emulating(self.device, 1)
+                ei.ei_event_unref(e)     # it is answered with this
+            if self.device: return
+            time.sleep(0.05)
+        raise RuntimeError("no pointer")
+    def move(self, seconds):
+        for i in range(int(seconds * 50)): self.ei.ei_device_pointer_motion(self.device, 20.0 if i < 30 else 3.0 if i % 40 < 20 else -3.0, 12.0 if i < 30 else 1.0 if i % 2 else -1.0); self.ei.ei_device_frame(self.device, self.ei.ei_now(self.me)); self.ei.ei_dispatch(self.me); time.sleep(0.02)
+a = Screen(95, pace="screen")
 try:
     ok("a 240 Hz screen gets 240 pictures a second", *a.settles(225, 245))
     a.power("Discharging"); ok("on battery an open page slows down to about 60", *a.settles(55, 68))
@@ -37,4 +59,10 @@ try:
     ok("120 when the user wants that", *b.settles(110, 130))
     b.power("Discharging"); time.sleep(11); ok("also on battery when the user wants no change there", *b.settles(110, 130))
 finally: b.stop()
+c = Screen(97)
+try:
+    ok("by itself it draws 60 while the user only watches", *c.settles(55, 68))
+    hand = threading.Thread(target=Mouse(c).move, args=(7,), daemon=True); hand.start(); ok("and all of them while the mouse moves", *c.settles(225, 245, 7)); hand.join()
+    ok("then 60 again", *c.settles(55, 68))
+finally: c.stop()
 print(f"{sum(map(bool, results))}/{len(results)}", flush=True)

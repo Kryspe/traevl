@@ -172,7 +172,7 @@ Tohle je verze pro počítač.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
 - **Pracovní prostory**, třeba Škola a Práce, každý s vlastním seznamem karet. Přepnete je klepnutím nad kartami nebo přes `Ctrl+Alt+W`. Nic se nezavírá, skryté karty odpočívají jako všechny ostatní.
-- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Na baterii sám zpomalí na 60 a jde vybrat 120 nebo 60 napořád. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede. Kde web ukazuje jedno video po druhém, jedno přejetí je jedno video. Dva prsty do strany vrací zpět a posouvají vpřed jako ve Firefoxu.
+- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Když se jen díváte, a také na baterii, sám zpomalí na 60. Napořád jde vybrat i plná rychlost, 120 nebo 60. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede. Kde web ukazuje jedno video po druhém, jedno přejetí je jedno video. Dva prsty do strany vrací zpět a posouvají vpřed jako ve Firefoxu.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Stahování v horní liště:** kolik je hotovo, jak rychle to jde a jak dlouho ještě potrvá.

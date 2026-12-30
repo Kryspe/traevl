@@ -181,7 +181,7 @@ This is the version for the computer.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
 - **Workspaces**, such as School and Work, each with its own list of tabs. Switch with a click above the tabs or with `Ctrl+Alt+W`. Nothing is closed, the hidden tabs rest like any other.
-- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. On battery it slows down to 60 by itself, and you can choose 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them. Where a site shows one video at a time, one swipe is one video. Two fingers to the side go back and forward, as in Firefox.
+- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. When you only watch, and on battery, it slows down to 60 by itself. You can also choose full speed, 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them. Where a site shows one video at a time, one swipe is one video. Two fingers to the side go back and forward, as in Firefox.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Downloads in the toolbar:** how much is done, how fast it goes and how long it will take.
