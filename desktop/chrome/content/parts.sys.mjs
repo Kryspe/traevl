@@ -156,10 +156,23 @@ export function start() {
 }
 
 // --- "Stay signed in after closing" turned off: everything goes at the end, or at the next start when the end was a crash ---
-const MARK = "traevl.forget", C = Ci.nsIClearDataService
-export const wipe = (flags = C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES | C.CLEAR_HISTORY | C.CLEAR_AUTH_CACHE | C.CLEAR_AUTH_TOKENS | C.CLEAR_DOWNLOADS) => new Promise(r => Services.clearData.deleteData(flags, { onDataDeleted: r }))
+const MARK = "traevl.forget", PANIC = "traevl.panic", C = Ci.nsIClearDataService, panicked = () => Services.prefs.prefHasUserValue(PANIC)
+export const wipe = (flags = panicked() ? C.CLEAR_ALL : C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES | C.CLEAR_HISTORY | C.CLEAR_AUTH_CACHE | C.CLEAR_AUTH_TOKENS | C.CLEAR_DOWNLOADS) => new Promise(r => Services.clearData.deleteData(flags, { onDataDeleted: r }))
+/** After the kill switch also what the engine only crosses out: deleted files of the cache and its list of sites; and our own lists. */
+const scrub = async () => {
+    await IOUtils.remove(PathUtils.join(PathUtils.localProfileDir, "cache2"), { recursive: true, ignoreAbsent: true })
+    for (const f of ["session.json", "session.json.damaged", "jobs.json"]) await IOUtils.remove(PathUtils.join(PathUtils.profileDir, f), { ignoreAbsent: true }) // after a crash they are still as they were
+    // the engine writes its list of sites once more at the very end, so this comes after it; without the list it looks at the folders again
+    Services.obs.addObserver(() => { const f = Services.dirsvc.get("ProfD", Ci.nsIFile); f.append("storage.sqlite"); const db = Services.storage.openDatabase(f); try { db.executeSimpleSQL("DELETE FROM origin WHERE origin LIKE 'http%'"); db.executeSimpleSQL("UPDATE cache SET valid = 0"); db.executeSimpleSQL("VACUUM") } finally { db.close() } }, "xpcom-will-shutdown")
+}
+const forget = async () => { await wipe(); if (panicked()) await scrub().catch(e => Cu.reportError(e)) }
 const mark = () => Cfg.v.remember ? Services.prefs.clearUserPref(MARK) : Services.prefs.setBoolPref(MARK, true)
+/** The kill switch: this one time the browser forgets everything and closes without asking. The marks are on the disk first, so when the computer dies halfway, the next start finishes it. */
+export function panic() {
+    if (!panicked()) Services.prefs.setBoolPref(PANIC, Cfg.v.remember) // what the setting was, for the next start
+    Cfg.set("remember", false); Cfg.set("zooms", {}); Services.prefs.savePrefFile(null); Services.startup.quit(Ci.nsIAppStartup.eForceQuit)
+}
 /** What has to be done before the first page opens. */
 const blocker = startBlocker() // it reads its lists while the window is made
-export const ready = (async () => { if (Services.prefs.getBoolPref(MARK, false)) await wipe(); mark(); Cfg.on(c => { if (c.includes("remember")) mark() }); await startScripts(); await blocker })().catch(e => Cu.reportError(e))
-AsyncShutdown.appShutdownConfirmed.addBlocker("Trævl: forgetting", async () => { if (Cfg.v.remember) return; await wipe(); Services.prefs.clearUserPref(MARK) })
+export const ready = (async () => { if (Services.prefs.getBoolPref(MARK, false)) await forget(); if (panicked()) { Cfg.set("remember", Services.prefs.getBoolPref(PANIC)); Services.prefs.clearUserPref(PANIC) } mark(); Cfg.on(c => { if (c.includes("remember")) mark() }); await startScripts(); await blocker })().catch(e => Cu.reportError(e))
+AsyncShutdown.appShutdownConfirmed.addBlocker("Trævl: forgetting", async () => { if (Cfg.v.remember) return; await forget(); Services.prefs.clearUserPref(MARK) })

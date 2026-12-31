@@ -57,9 +57,11 @@ function engine(v) {
         "javascript.enabled": v.javascript, "permissions.default.image": v.images ? 1 : 2, "media.autoplay.default": v.autoplay ? 0 : 1, "general.smoothScroll": v.smoothScroll, "pdfjs.disabled": !v.pdf, "dom.disable_open_during_load": !v.popups,
         "media.eme.enabled": v.protectedVideo, "layout.spellcheckDefault": v.spell ? 1 : 0, "widget.disable-swipe-tracker": v.swipe === "off", "browser.cache.disk.capacity": v.cacheMb * 1024, "browser.cache.disk.smart_size.enabled": false,
         // privacy
-        "network.cookie.cookieBehavior": v.blockCookies ? 5 : 0, "privacy.globalprivacycontrol.enabled": v.gpc, "privacy.fingerprintingProtection": v.disguise, "dom.security.https_only_mode": v.https, "dom.security.https_first": true,
-        // everybody looks the same, as in Tor and Mullvad Browser; the even sizes of pages are in window.css
-        "privacy.resistFingerprinting": v.shield, "privacy.spoof_english": v.shield && !v.language ? 2 : 1, "font.system.whitelist": v.shield ? FONTS : "", "media.peerconnection.ice.no_host": v.shield, "media.peerconnection.ice.proxy_only_if_behind_proxy": v.shield,
+        "network.cookie.cookieBehavior": v.blockCookies ? 5 : 0, "privacy.globalprivacycontrol.enabled": v.gpc, "privacy.fingerprintingProtection": v.shield || v.disguise, "dom.security.https_only_mode": v.https, "dom.security.https_first": true,
+        // everybody looks the same, as in Tor and Mullvad Browser; the even sizes of pages are in window.css. Two things are left out:
+        // pages may know that the user likes it dark, and windows open in their own size (the engine would make them tiny)
+        "privacy.fingerprintingProtection.overrides": v.shield ? "+AllTargets,-CSSPrefersColorScheme,-RoundWindowSize" : "", "privacy.fingerprintingProtection.remoteOverrides.enabled": !v.shield,
+        "privacy.spoof_english": v.shield && !v.language ? 2 : 1, "font.system.whitelist": v.shield ? FONTS : "", "media.peerconnection.ice.no_host": v.shield, "media.peerconnection.ice.proxy_only_if_behind_proxy": v.shield,
         "network.lna.enabled": true, "network.lna.blocking": v.shield, "network.lna.websocket.enabled": v.shield, // a site asks before it reaches this computer or the home network
         // names of sites are looked up encrypted and never fall back to the provider; names of the home network stay at home
         "network.trr.mode": v.secureDns ? 3 : 5, "network.trr.uri": "https://dns.quad9.net/dns-query", "network.trr.excluded-domains": "lan,home,home.arpa,internal,intranet,localdomain,fritz.box",
@@ -79,9 +81,6 @@ function engine(v) {
     v.language ? P.setStringPref("intl.accept_languages", v.language) : P.clearUserPref("intl.accept_languages")
 }
 engine(Cfg.v)
-/** Where the user turned the protection off with the lock, the site sees this computer as it is. */
-const spare = () => D.setStringPref("privacy.resistFingerprinting.exemptedDomains", Services.perms.all.filter(p => /^trackingprotection(-pb)?$/.test(p.type) && p.capability === Services.perms.ALLOW_ACTION).flatMap(p => { try { return [p.principal.host, "*." + p.principal.host] } catch { return [] } }).join(","))
-Services.obs.addObserver({ observe: p => { if (!p || p.QueryInterface(Ci.nsIPermission).type.startsWith("trackingprotection")) spare() } }, "perm-changed"); spare()
 
 // --- the look, the same rules as in Trævl ---
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), hex = c => "#" + c.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, "0")).join("")

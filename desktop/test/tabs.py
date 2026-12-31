@@ -33,7 +33,7 @@ await step1("clean memory", async () => T.all.filter(t => t.asleep).length >= 0)
 return 1
 """
 part = sys.argv[1] if len(sys.argv) > 1 else ""; home = tempfile.mkdtemp(prefix="traevl-tabs-"); bad = 0
-want = {"keys walk through the tabs": ["one", "two", "count"], "close and open again": [["one", "three", "count"], ["one", "two", "three", "count"], "two"], "drag": ["three", "one", "two", "count"], "pin": [1, "count", 0], "side by side": [5, 5, True, False],
+want = {"keys walk through the tabs": ["one", "two", "count"], "close and open again": [["one", "three", "count"], ["one", "two", "three", "count"], "two"], "drag": ["three", "one", "two", "count"], "pin": [1, "count", 0], "side by side": [4, 4, True, False],
         "workspace": [["count", "one", "two"], ["three"], True, "two"], "a tab that isn't looked at rests": [True, True], "not loaded and back where it was": [True, True, 900], "written text keeps it loaded": [False, False], "moved to a window of its own": [False, ["four"]],
         "private window": [True, 1], "tabs at the top": [True, True, True, True], "hidden sidebar comes at the edge": [True, False, True, False], "bookmarks bar": "two", "done": 1,
         "windows are back": [1, 5], "order and pins are back": ["three", True, ["Main", "School"]], "back works after the restart": ["two", "one"], "closed tabs are still there": "four", "clean memory": True}

@@ -144,16 +144,17 @@ Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, 
 Tohle je verze pro počítač.
 
 <details>
-<summary><b>Soukromí a blokování</b> · 12</summary>
+<summary><b>Soukromí a blokování</b> · 13</summary>
 
 - **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy. Kdo chce rychlejší start, najde v Nastavení → Privacy → Ad blocker lehkou variantu: blokování přímo ve Firefoxu se seznamy EasyList a EasyPrivacy. Start je poloviční a ušetří se 100 až 200 MB paměti, ale zastaví se jen stahování, takže prázdné rámečky a reklamy uvnitř videí mohou zůstat.
 - **Cookies cizích webů** jsou oddělené: firma, která je na mnoha webech, dostane na každém z nich novou sklenici.
 - **Stránka, kterou čtete,** zůstává mezi vámi a webem. Ostatní se dozvědí jen to, z jakého webu přicházíte, i když by jim stránka řekla víc, a z odkazů mizí sledovací kódy jako `utm_source`, `fbclid` nebo `igshid` z Instagramu.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
-- **Vypadáte jako všichni ostatní.** Weby vidí obyčejný počítač: zaokrouhlené rozměry stránky, pár běžných písem, obecnou grafickou kartu, islandský čas, světlé stránky a místo čitelného plátna (canvas) šum. Je to ochrana z prohlížečů Tor a Mullvad a platí v každém okně. Když kvůli ní nějaký web nefunguje, zámkem v adresním řádku ji pro něj vypnete.
+- **Vypadáte jako všichni ostatní.** Weby vidí obyčejný počítač: zaokrouhlené rozměry stránky, pár běžných písem, obecnou grafickou kartu, islandský čas a místo čitelného plátna (canvas) šum. Je to ochrana z prohlížečů Tor a Mullvad a platí v každém okně. Když kvůli ní nějaký web nefunguje, zámkem v adresním řádku ji pro něj vypnete. Jen tmavý nebo světlý vzhled zůstává na vás.
 - **Domácí síť je zavřená.** Web se musí zeptat, než se dostane k programům ve vašem počítači, k routeru nebo k tiskárně.
 - **Soukromá okna** si po zavření nic nenechají.
+- **Nouzové tlačítko.** `Ctrl+Alt+Shift+K` prohlížeč okamžitě zavře a smaže historii, přihlášení, otevřené karty, povolení i všechno, co si weby uložily. Záložky, uložená hesla, rozšíření a nastavení zůstanou. Když se počítač v půlce vypne, mazání dokončí příští spuštění.
 - **Všechno zapomenout** může při každém zavření, když budete chtít.
 - **Weby jsou oddělené** ve vlastních procesech, i když je jeden vložený do druhého.
 - **Jen šifrovaně.** Stránka bez šifrovaného spojení se otevře až po vašem souhlasu. Šifrovaně se vyhledávají i adresy webů, a to u služby Quad9 místo u vašeho poskytovatele internetu. Obojí se dá vypnout v Settings → Privacy, například když to blokuje hotelová síť.

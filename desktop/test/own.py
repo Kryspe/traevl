@@ -40,12 +40,12 @@ def fine(k, v):
     if k == "own scripts": return v[:2] == want[k][:2] and v[2].startswith("page|undefined|rgb(") and "1, 2, 3" not in v[2]
     if k == "what sites recognise": return v[:4] == want[k][:4] and "or similar" in v[4]
     return v == want[k]
-keep = pathlib.Path(tempfile.mkdtemp(prefix="traevl-own-")); prefs = {"privacy.resistFingerprinting": False} # the pace and the lighter disguise; everybody's look has shield.py
+keep = pathlib.Path(tempfile.mkdtemp(prefix="traevl-own-")); prefs = {"traevl.settings": json.dumps({"shield": False})} # the pace and the lighter disguise; everybody's look has shield.py
 d = Desk(pages, probe=JS, keep=keep, host="localhost", prefs=prefs)
 try:
     bad = d.judge(fine, len(want) - 1); d.wait(lambda: d.p.poll() is not None, 12)
     if d.p.poll() is None: bad += 1; print("WRONG it didn't close by itself")
 finally: d.close(keep=True)
-os.environ["SECOND"] = "1"; (keep / "log.txt").unlink(); d = Desk(pages, probe=JS, keep=keep, host="localhost", prefs=prefs)
+os.environ["SECOND"] = "1"; (keep / "log.txt").unlink(); d = Desk(pages, probe=JS, keep=keep, host="localhost")
 try: sys.exit(bool(bad + d.judge(fine, 1)))
 finally: d.close()

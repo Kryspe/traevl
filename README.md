@@ -153,16 +153,17 @@ The address bar is at the bottom, where the thumb is. Agents, split view, the re
 This is the version for the computer.
 
 <details>
-<summary><b>Privacy and blocking</b> · 12</summary>
+<summary><b>Privacy and blocking</b> · 13</summary>
 
 - **Ads and trackers** are blocked by the complete uBlock Origin, with all its lists, your own rules and its button in the toolbar. The tracker lists of Firefox work beside it and tracking codes are taken off addresses. If you'd rather have a faster start, Settings → Privacy → Ad blocker has a light one: the blocker inside Firefox with the lists EasyList and EasyPrivacy. It halves the start and saves 100 to 200 MB, but it only stops requests, so empty boxes and ads inside videos can stay.
 - **Cookies of other sites** are kept apart: a company that is on many sites gets a new jar on each of them.
 - **The page you are reading** stays between you and the site. Others learn only which site you come from, even where the page would tell them more, and tracking codes like `utm_source`, `fbclid` and Instagram's `igshid` are taken off links.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
-- **You look like everybody else.** Sites see a common computer: even page sizes, a few common fonts, a general graphics card, Iceland's clock, light pages and noise instead of a readable canvas. It is the protection of Tor and Mullvad Browser, and it is on in every window. Where a site breaks, the lock in the address field turns it off for that site.
+- **You look like everybody else.** Sites see a common computer: even page sizes, a few common fonts, a general graphics card, Iceland's clock and noise instead of a readable canvas. It is the protection of Tor and Mullvad Browser, and it is on in every window. Where a site breaks, the lock in the address field turns it off for that site. Only dark or light stays your choice.
 - **Your home network is closed.** A site has to ask before it reaches programs on your computer, your router or your printer.
 - **Private windows** keep nothing after they are closed.
+- **A kill switch.** `Ctrl+Alt+Shift+K` closes the browser at once and deletes history, sign-ins, open tabs, permissions and all that sites stored. Bookmarks, saved passwords, extensions and settings stay. If the computer goes off halfway, the next start finishes it.
 - **Forget everything** at each close, if you want.
 - **Sites are kept apart** in processes of their own, also when one sits inside another.
 - **Encrypted only.** A page without an encrypted connection opens only after you agree. Names of sites are looked up encrypted too, at Quad9 instead of your internet provider. Settings → Privacy turns either off, for example where a hotel network blocks it.
