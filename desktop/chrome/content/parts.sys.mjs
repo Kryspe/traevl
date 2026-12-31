@@ -3,6 +3,7 @@
 import "resource://gre/modules/ActorManagerParent.sys.mjs"
 import { Cfg } from "chrome://traevl/content/cfg.sys.mjs"
 import { start as startScripts } from "chrome://traevl/content/scripts.sys.mjs"
+import { start as startBlocker } from "chrome://traevl/content/blocker.sys.mjs"
 import { AsyncShutdown } from "resource://gre/modules/AsyncShutdown.sys.mjs"
 import { LinkHandlerParent as IconsParent } from "resource://traevl-fox/actors/LinkHandlerParent.sys.mjs"
 const lazy = {}
@@ -159,5 +160,6 @@ const MARK = "traevl.forget", C = Ci.nsIClearDataService
 export const wipe = (flags = C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES | C.CLEAR_HISTORY | C.CLEAR_AUTH_CACHE | C.CLEAR_AUTH_TOKENS | C.CLEAR_DOWNLOADS) => new Promise(r => Services.clearData.deleteData(flags, { onDataDeleted: r }))
 const mark = () => Cfg.v.remember ? Services.prefs.clearUserPref(MARK) : Services.prefs.setBoolPref(MARK, true)
 /** What has to be done before the first page opens. */
-export const ready = (async () => { if (Services.prefs.getBoolPref(MARK, false)) await wipe(); mark(); Cfg.on(c => { if (c.includes("remember")) mark() }); await startScripts() })().catch(e => Cu.reportError(e))
+const blocker = startBlocker() // it reads its lists while the window is made
+export const ready = (async () => { if (Services.prefs.getBoolPref(MARK, false)) await wipe(); mark(); Cfg.on(c => { if (c.includes("remember")) mark() }); await startScripts(); await blocker })().catch(e => Cu.reportError(e))
 AsyncShutdown.appShutdownConfirmed.addBlocker("Trævl: forgetting", async () => { if (Cfg.v.remember) return; await wipe(); Services.prefs.clearUserPref(MARK) })

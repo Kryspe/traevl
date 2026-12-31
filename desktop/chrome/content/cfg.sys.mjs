@@ -10,7 +10,7 @@ export const DEFAULTS = {
     tabs: "left", sidebar: true, sidebarTop: false, sidebarWidth: 240, toolbarLabels: false, showNav: true, bookmarksBar: false,
     btnHome: true, btnBookmark: true, btnDownloads: true, btnAi: true, btnZoom: true, closeButtons: "all", newTabNext: false,
     zoom: 100, zooms: {}, forceDark: false, images: true, javascript: true, autoplay: false, smoothScroll: true, swipe: "on", pdf: true, popups: false, protectedVideo: true, language: "", spell: true, awake: "",
-    remember: true, history: true, blockCookies: true, gpc: true, disguise: true, https: false, hideIp: true, dnsPrefetch: false, strict: true,
+    remember: true, history: true, blockCookies: true, gpc: true, disguise: true, https: false, hideIp: true, dnsPrefetch: false, strict: true, blocker: "full",
     askNotifications: true, askCamera: true, askLocation: true, askScreen: true, plainRed: true, savePasswords: true, neverSave: "",
     downloadFolder: "", askWhere: false,
     aiService: "", services: {}, aiPage: true, aiExtra: "", aiPrompts: "Summarise this page\nWhat are the key points?\nExplain this simply", aiEnter: true, aiWidth: 380, aiFont: 100, aiChars: 0, aiIgpu: false,

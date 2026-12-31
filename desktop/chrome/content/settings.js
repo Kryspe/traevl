@@ -61,7 +61,8 @@ const PAGES = [
     ] },
     { id: "privacy", name: "Privacy", icon: "shield", gap: true, rows: [
         { head: "Ads and tracking" },
-        { type: "ublock", name: "uBlock Origin", words: "block ads adblock youtube filters lists rules cookie banner consent", about: "Its own page has the filter lists, your own rules and the sites where nothing is blocked. To hide cookie questions, turn on “Cookie notices” among its lists." },
+        { key: "blocker", type: "pick", name: "Ad blocker", words: "block ads adblock youtube ublock brave fast start memory ram light", about: "Full is uBlock Origin: it blocks the most, also in YouTube, and hides the empty boxes. Light is the blocker inside Firefox: Trævl opens in half the time and takes 100 to 200 MB less, but empty boxes and ads inside videos can stay.", options: opt(["full", "Full, uBlock Origin"], ["light", "Light, faster start"]) },
+        { type: "ublock", name: "uBlock Origin", words: "block ads adblock youtube filters lists rules cookie banner consent", about: "Its own page has the filter lists, your own rules and the sites where nothing is blocked. To hide cookie questions, turn on “Cookie notices” among its lists.", when: () => v().blocker === "full" },
         { key: "strict", name: "Block known trackers in the engine too", about: "Firefox's lists, and tracking codes taken off addresses. On a site where something breaks, turn it off with the lock in the address field." },
         { key: "blockCookies", name: "Keep cookies of other sites apart", words: "third party cookie", about: "A company that is on many sites gets a new jar on each of them, so it can't follow you. Sign-in windows still work." },
         { key: "disguise", name: "Make this computer harder to recognise", words: "fingerprint fingerprinting canvas webgl audio fonts tracking", about: "Sites see only common fonts, a general graphics card and slightly changed pictures and sound." },
@@ -147,7 +148,7 @@ const PAGES = [
     ] },
     { id: "about", name: "Help and about", icon: "info-circle", rows: [
         { type: "about", name: "" },
-        { head: "Page looks broken?" }, { type: "note", text: "Click uBlock's shield in the toolbar and turn it off for that site. If that doesn't help, click the lock in the address field and turn off the protection there." },
+        { head: "Page looks broken?" }, { type: "note", text: "Click the lock in the address field and turn off the protection there. With the full ad blocker also click uBlock's shield in the toolbar and turn it off for that site." },
         { head: "A video doesn't play?" }, { type: "note", text: "Netflix, Spotify and similar services need Protected video, in Websites." },
         { head: "Made with" }, { type: "note", text: "Firefox's engine Gecko and its parts by Mozilla (MPL 2.0), Tabler Icons (MIT), Source Sans 3 by Adobe (OFL 1.1)." },
     ] },
@@ -277,7 +278,7 @@ Pages.settings = part => {
     } else $("pagesList").querySelector("input").value = filter
     drawRows(); scrollTo(0, 0)
 }
-const shape = new Set(["startWith", "search", "spell", "remember", "tabs", "keepTabs", "font", "savePasswords", "aiService"]) // rows come or go with these
+const shape = new Set(["startWith", "search", "blocker", "spell", "remember", "tabs", "keepTabs", "font", "savePasswords", "aiService"]) // rows come or go with these
 Cfg.on((changed, before) => { if (document.body.className !== "settings") return; $("rows").firstChild.replaceWith(head()); const own = document.activeElement?.closest?.(".set"), name = own?.querySelector("b")?.textContent; if (changed.some(k => shape.has(k)) || !own) setTimeout(() => { drawRows(); if (name) [...document.querySelectorAll(".set")].find(s => s.querySelector("b")?.textContent === name)?.querySelector("select, input, .switch, [aria-checked=true]")?.focus() }, 50) }, window) // an open drop-down has to close first
 Pages.welcome = () => {
     document.title = "Welcome"; document.body.className = "welcome"; const done = part => { Cfg.set("welcomed", true); part ? location.hash = "settings/" + part : win.goHome0() }

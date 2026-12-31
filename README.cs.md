@@ -146,7 +146,7 @@ Tohle je verze pro počítač.
 <details>
 <summary><b>Soukromí a blokování</b> · 9</summary>
 
-- **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy.
+- **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy. Kdo chce rychlejší start, najde v Nastavení → Privacy → Ad blocker lehkou variantu: blokování přímo ve Firefoxu se seznamy EasyList a EasyPrivacy. Start je poloviční a ušetří se 100 až 200 MB paměti, ale zastaví se jen stahování, takže prázdné rámečky a reklamy uvnitř videí mohou zůstat.
 - **Cookies cizích webů** jsou oddělené: firma, která je na mnoha webech, dostane na každém z nich novou sklenici.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
