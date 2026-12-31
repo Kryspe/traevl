@@ -144,10 +144,11 @@ Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, 
 Tohle je verze pro počítač.
 
 <details>
-<summary><b>Soukromí a blokování</b> · 9</summary>
+<summary><b>Soukromí a blokování</b> · 10</summary>
 
 - **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy. Kdo chce rychlejší start, najde v Nastavení → Privacy → Ad blocker lehkou variantu: blokování přímo ve Firefoxu se seznamy EasyList a EasyPrivacy. Start je poloviční a ušetří se 100 až 200 MB paměti, ale zastaví se jen stahování, takže prázdné rámečky a reklamy uvnitř videí mohou zůstat.
 - **Cookies cizích webů** jsou oddělené: firma, která je na mnoha webech, dostane na každém z nich novou sklenici.
+- **Stránka, kterou čtete,** zůstává mezi vámi a webem. Ostatní se dozvědí jen to, z jakého webu přicházíte, i když by jim stránka řekla víc, a z odkazů mizí sledovací kódy jako `utm_source`, `fbclid` nebo `igshid` z Instagramu.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
 - **Hůř rozpoznatelný počítač:** weby vidí jen běžná písma, obecnou grafickou kartu a mírně pozměněné obrázky a zvuk.

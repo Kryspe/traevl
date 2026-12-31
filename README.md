@@ -153,10 +153,11 @@ The address bar is at the bottom, where the thumb is. Agents, split view, the re
 This is the version for the computer.
 
 <details>
-<summary><b>Privacy and blocking</b> · 9</summary>
+<summary><b>Privacy and blocking</b> · 10</summary>
 
 - **Ads and trackers** are blocked by the complete uBlock Origin, with all its lists, your own rules and its button in the toolbar. The tracker lists of Firefox work beside it and tracking codes are taken off addresses. If you'd rather have a faster start, Settings → Privacy → Ad blocker has a light one: the blocker inside Firefox with the lists EasyList and EasyPrivacy. It halves the start and saves 100 to 200 MB, but it only stops requests, so empty boxes and ads inside videos can stay.
 - **Cookies of other sites** are kept apart: a company that is on many sites gets a new jar on each of them.
+- **The page you are reading** stays between you and the site. Others learn only which site you come from, even where the page would tell them more, and tracking codes like `utm_source`, `fbclid` and Instagram's `igshid` are taken off links.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
 - **Harder to recognise:** sites see only common fonts, a general graphics card and slightly changed pictures and sound.
