@@ -144,18 +144,19 @@ Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, 
 Tohle je verze pro počítač.
 
 <details>
-<summary><b>Soukromí a blokování</b> · 10</summary>
+<summary><b>Soukromí a blokování</b> · 12</summary>
 
 - **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy. Kdo chce rychlejší start, najde v Nastavení → Privacy → Ad blocker lehkou variantu: blokování přímo ve Firefoxu se seznamy EasyList a EasyPrivacy. Start je poloviční a ušetří se 100 až 200 MB paměti, ale zastaví se jen stahování, takže prázdné rámečky a reklamy uvnitř videí mohou zůstat.
 - **Cookies cizích webů** jsou oddělené: firma, která je na mnoha webech, dostane na každém z nich novou sklenici.
 - **Stránka, kterou čtete,** zůstává mezi vámi a webem. Ostatní se dozvědí jen to, z jakého webu přicházíte, i když by jim stránka řekla víc, a z odkazů mizí sledovací kódy jako `utm_source`, `fbclid` nebo `igshid` z Instagramu.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
-- **Hůř rozpoznatelný počítač:** weby vidí jen běžná písma, obecnou grafickou kartu a mírně pozměněné obrázky a zvuk.
+- **Vypadáte jako všichni ostatní.** Weby vidí obyčejný počítač: zaokrouhlené rozměry stránky, pár běžných písem, obecnou grafickou kartu, islandský čas, světlé stránky a místo čitelného plátna (canvas) šum. Je to ochrana z prohlížečů Tor a Mullvad a platí v každém okně. Když kvůli ní nějaký web nefunguje, zámkem v adresním řádku ji pro něj vypnete.
+- **Domácí síť je zavřená.** Web se musí zeptat, než se dostane k programům ve vašem počítači, k routeru nebo k tiskárně.
 - **Soukromá okna** si po zavření nic nenechají.
 - **Všechno zapomenout** může při každém zavření, když budete chtít.
 - **Weby jsou oddělené** ve vlastních procesech, i když je jeden vložený do druhého.
-- **Nejdřív šifrovaně.** Každého webu se prohlížeč zeptá na šifrované spojení. Když budete chtít, stránka bez něj se otevře až po vašem souhlasu.
+- **Jen šifrovaně.** Stránka bez šifrovaného spojení se otevře až po vašem souhlasu. Šifrovaně se vyhledávají i adresy webů, a to u služby Quad9 místo u vašeho poskytovatele internetu. Obojí se dá vypnout v Settings → Privacy, například když to blokuje hotelová síť.
 
 </details>
 
@@ -169,7 +170,7 @@ Tohle je verze pro počítač.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
 - **Pracovní prostory**, třeba Škola a Práce, každý s vlastním seznamem karet. Přepnete je klepnutím nad kartami nebo přes `Ctrl+Alt+W`. Nic se nezavírá, skryté karty odpočívají jako všechny ostatní.
-- **Plynulý jako váš displej** a šetrný k baterii: když posouváte stránku, hýbete myší nebo píšete, kreslí se tolik snímků za sekundu, kolik displej ukáže. Když se jen díváte, a také na baterii, jen 60. Napořád jde vybrat i plná rychlost, 120 nebo 60. Dva prsty do strany vracejí zpět a posouvají vpřed.
+- **Plynulý jako váš displej** a šetrný k baterii: když posouváte stránku, hýbete myší nebo píšete, kreslí se tolik snímků za sekundu, kolik displej ukáže. Když se jen díváte, a také na baterii, jen 60. Napořád jde vybrat i plná rychlost, 120 nebo 60. Víc než 60 funguje jen s vypnutou volbou „Look like everybody else“, protože rychlost displeje by vás prozradila. Dva prsty do strany vracejí zpět a posouvají vpřed.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Stahování v horní liště:** kolik je hotovo, jak rychle to jde a jak dlouho ještě potrvá.
@@ -227,7 +228,7 @@ Tohle je verze pro počítač.
 
 ### Kolik zabere paměti a jak je rychlý?
 
-Stejných šest otevřených skutečných webů, všechny prohlížeče s blokováním reklam, změřeno jednou 30. prosince 2026 na jednom notebooku. Speedometer 3.1 říká, jak rychle běží webové aplikace, víc je líp:
+Stejných šest otevřených skutečných webů, všechny prohlížeče s blokováním reklam, změřeno jednou 30. prosince 2026 na jednom notebooku. Speedometer 3.1 říká, jak rychle běží webové aplikace, víc je líp. Trævl byl změřený s vypnutou volbou „Look like everybody else“, protože se zapnutou nedostanou stránky přesný čas a Speedometer nemá podle čeho počítat:
 
 | Prohlížeč | Paměť | Speedometer |
 | --- | --- | --- |
@@ -302,7 +303,7 @@ U stylu slouží stejně `/* @match https://example.com/* */`. Bez něj platí v
 - Synchronizovat mezi zařízeními.
 - Přesunout kartu do jiného okna bez nového načtení.
 - Ukázat skupiny karet rozšířením.
-- Zajistit anonymitu. Weby dál vidí vaši IP adresu, časové pásmo a jazyky. Na to použijte Tor Browser.
+- Zajistit anonymitu. Weby dál vidí vaši IP adresu a Trævl používá málo lidí, takže se mezi nimi neschováte. Na to použijte Tor Browser.
 - Mluvit v nabídkách jinak než anglicky.
 - Spustit rozšíření určená jen pro Chrome.
 - Běžet na Windows nebo macOS.

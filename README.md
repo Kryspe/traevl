@@ -153,18 +153,19 @@ The address bar is at the bottom, where the thumb is. Agents, split view, the re
 This is the version for the computer.
 
 <details>
-<summary><b>Privacy and blocking</b> · 10</summary>
+<summary><b>Privacy and blocking</b> · 12</summary>
 
 - **Ads and trackers** are blocked by the complete uBlock Origin, with all its lists, your own rules and its button in the toolbar. The tracker lists of Firefox work beside it and tracking codes are taken off addresses. If you'd rather have a faster start, Settings → Privacy → Ad blocker has a light one: the blocker inside Firefox with the lists EasyList and EasyPrivacy. It halves the start and saves 100 to 200 MB, but it only stops requests, so empty boxes and ads inside videos can stay.
 - **Cookies of other sites** are kept apart: a company that is on many sites gets a new jar on each of them.
 - **The page you are reading** stays between you and the site. Others learn only which site you come from, even where the page would tell them more, and tracking codes like `utm_source`, `fbclid` and Instagram's `igshid` are taken off links.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
-- **Harder to recognise:** sites see only common fonts, a general graphics card and slightly changed pictures and sound.
+- **You look like everybody else.** Sites see a common computer: even page sizes, a few common fonts, a general graphics card, Iceland's clock, light pages and noise instead of a readable canvas. It is the protection of Tor and Mullvad Browser, and it is on in every window. Where a site breaks, the lock in the address field turns it off for that site.
+- **Your home network is closed.** A site has to ask before it reaches programs on your computer, your router or your printer.
 - **Private windows** keep nothing after they are closed.
 - **Forget everything** at each close, if you want.
 - **Sites are kept apart** in processes of their own, also when one sits inside another.
-- **Encrypted first.** Every site is asked for an encrypted connection. If you want, a page without one opens only after you agree.
+- **Encrypted only.** A page without an encrypted connection opens only after you agree. Names of sites are looked up encrypted too, at Quad9 instead of your internet provider. Settings → Privacy turns either off, for example where a hotel network blocks it.
 
 </details>
 
@@ -178,7 +179,7 @@ This is the version for the computer.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
 - **Workspaces**, such as School and Work, each with its own list of tabs. Switch with a click above the tabs or with `Ctrl+Alt+W`. Nothing is closed, the hidden tabs rest like any other.
-- **As smooth as your screen**, and easy on the battery: while you scroll, point or type, as many pictures a second are drawn as the screen shows. When you only watch, and on battery, 60. You can also choose full speed, 120 or 60 for always. Two fingers to the side go back and forward.
+- **As smooth as your screen**, and easy on the battery: while you scroll, point or type, as many pictures a second are drawn as the screen shows. When you only watch, and on battery, 60. You can also choose full speed, 120 or 60 for always. More than 60 needs “Look like everybody else” turned off, because the speed of your screen would give you away. Two fingers to the side go back and forward.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Downloads in the toolbar:** how much is done, how fast it goes and how long it will take.
@@ -236,7 +237,7 @@ This is the version for the computer.
 
 ### How much memory, and how fast?
 
-The same six real sites open, all browsers with ad blocking, measured once on 30 December 2026 on one laptop. Speedometer 3.1 says how fast web apps run, more is better:
+The same six real sites open, all browsers with ad blocking, measured once on 30 December 2026 on one laptop. Speedometer 3.1 says how fast web apps run, more is better. Trævl was measured with “Look like everybody else” off, because with it on pages get no exact clock and Speedometer can't count:
 
 | Browser | Memory | Speedometer |
 | --- | --- | --- |
@@ -311,7 +312,7 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 - Sync between devices.
 - Move a tab to another window without loading it again.
 - Show your tab groups to extensions.
-- Make you anonymous. Sites still see your IP address, time zone and languages. Use Tor Browser for that.
+- Make you anonymous. Sites still see your IP address, and few people use Trævl, so its users are a small crowd to hide in. Use Tor Browser for that.
 - Speak other languages than English in its menus.
 - Run extensions made only for Chrome.
 - Run on Windows or macOS.

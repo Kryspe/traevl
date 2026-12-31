@@ -41,6 +41,8 @@
 /* the pages */
 #pages { display: grid; grid-template-columns: 1fr; min-width: 0; min-height: 0; position: relative; }
 #pages > * { grid-area: 1 / 1 / -1 / -1; min-width: 0; min-height: 0; } #pages > browser { visibility: hidden; } #pages > browser[primary], #pages > browser[beside], #pages > browser[lively] { visibility: visible; } #pages { isolation: isolate; } #pages > browser[lively]:not([primary], [beside]) { z-index: -1; pointer-events: none; }
+/* Pages get even sizes, the same steps as in Tor and Mullvad Browser: the exact size of a window tells computers apart. */
+:root[shield]:not([inDOMFullscreen]) #pages > browser[remote] { place-self: center; width: max(round(down, 100%, 200px), min(500px, round(down, 100%, 50px))); height: max(round(down, 100%, 100px), min(500px, round(down, 100%, 50px))); }
 #pages.two { grid-template-columns: var(--cut, 50%) 5px 1fr; } #pages.two > browser[slot=left] { grid-column: 1 / 2; } #pages.two > browser[slot=right] { grid-column: 3 / 4; } #pages.two > #cut { grid-column: 2 / 3; background: var(--line-soft); cursor: ew-resize; } #pages:not(.two) > #cut { display: none; }
 #link { position: absolute; left: 0; bottom: 0; max-width: 60%; padding: 3px 9px; background: var(--surface2); color: var(--text2); font-size: var(--small); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-top-right-radius: var(--radius); pointer-events: none; }
 #find { display: flex; align-items: center; gap: 6px; padding: 6px var(--gap); background: var(--surface); border-top: 1px solid var(--line-soft); } #find input { width: 300px; }

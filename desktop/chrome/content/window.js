@@ -222,6 +222,8 @@ addEventListener("load", async () => {
     const last = PRIVATE || own && !own.first ? [] : own?.first && Session.last || await Session.read(), test = Services.env.get("TRAEVL_URL"), urls = own?.urls ?? line?.urls ?? asked(window.arguments); if (test && !own) urls.push(...test.split(" "))
     if (own?.restore) Tabs.restore(own.restore); else if (last.length && Cfg.v.startWith === "tabs") { Tabs.restore(last[0]); for (const w of last.slice(1)) openWindow({ restore: w }) }
     urls.forEach((u, i) => Tabs.add(u, { active: !i })); if (!Tabs.all.length) { newTab() }
+    // with everybody's look on, the engine opens browser windows as small as they go and doesn't ask for their own size
+    if (Cfg.v.shield && windowState === STATE_NORMAL && innerHeight < 400) { const [, , w, h] = (own?.restore ?? last[0])?.box ?? [0, 0, 1400, 900]; resizeTo(Math.max(w, 700), Math.max(h, 500)) }
     Loads.start(); Marks.row(); setInterval(() => { if (Tabs.all.length > 1) Tabs.look() }, 60000)
     if (Services.env.get("TRAEVL_FULL")) { $("side").hidden = true; window.fullScreen = true }
     dump("window ready\n")

@@ -65,8 +65,10 @@ const PAGES = [
         { type: "ublock", name: "uBlock Origin", words: "block ads adblock youtube filters lists rules cookie banner consent", about: "Its own page has the filter lists, your own rules and the sites where nothing is blocked. To hide cookie questions, turn on “Cookie notices” among its lists.", when: () => v().blocker === "full" },
         { key: "strict", name: "Block known trackers in the engine too", about: "Firefox's lists, and tracking codes taken off addresses. On a site where something breaks, turn it off with the lock in the address field." },
         { key: "blockCookies", name: "Keep cookies of other sites apart", words: "third party cookie", about: "A company that is on many sites gets a new jar on each of them, so it can't follow you. Sign-in windows still work." },
-        { key: "disguise", name: "Make this computer harder to recognise", words: "fingerprint fingerprinting canvas webgl audio fonts tracking", about: "Sites see only common fonts, a general graphics card and slightly changed pictures and sound." },
+        { key: "shield", name: "Look like everybody else", words: "fingerprint fingerprinting tor mullvad letterbox resist timezone canvas fonts", about: "Sites see a common computer with even window sizes, a few fonts, light pages and Iceland's clock, and must ask before they reach your home network. Scrolling is less smooth. Where a site breaks, turn it off with the lock in the address field." },
+        { key: "disguise", when: () => !v().shield, name: "Make this computer harder to recognise", words: "fingerprint fingerprinting canvas webgl audio fonts tracking", about: "Sites see only common fonts, a general graphics card and slightly changed pictures and sound." },
         { key: "https", name: "Open only encrypted pages", words: "https secure", about: "Every site is asked for an encrypted connection anyway. With this, a page without one opens only after you agree." },
+        { key: "secureDns", name: "Encrypt the lookup of sites", words: "dns encrypted doh quad9 provider", about: "Names of sites go encrypted to Quad9, a Swiss foundation, not to your internet provider. Turn it off where a school or hotel network blocks it." },
         { head: "What stays on this computer" },
         { key: "remember", name: "Stay signed in after closing", about: "When off, cookies, history and tabs are forgotten each time you close the browser." },
         { key: "history", name: "Remember history", when: () => v().remember },
@@ -278,7 +280,7 @@ Pages.settings = part => {
     } else $("pagesList").querySelector("input").value = filter
     drawRows(); scrollTo(0, 0)
 }
-const shape = new Set(["startWith", "search", "blocker", "spell", "remember", "tabs", "keepTabs", "font", "savePasswords", "aiService"]) // rows come or go with these
+const shape = new Set(["startWith", "search", "blocker", "spell", "remember", "shield", "tabs", "keepTabs", "font", "savePasswords", "aiService"]) // rows come or go with these
 Cfg.on((changed, before) => { if (document.body.className !== "settings") return; $("rows").firstChild.replaceWith(head()); const own = document.activeElement?.closest?.(".set"), name = own?.querySelector("b")?.textContent; if (changed.some(k => shape.has(k)) || !own) setTimeout(() => { drawRows(); if (name) [...document.querySelectorAll(".set")].find(s => s.querySelector("b")?.textContent === name)?.querySelector("select, input, .switch, [aria-checked=true]")?.focus() }, 50) }, window) // an open drop-down has to close first
 Pages.welcome = () => {
     document.title = "Welcome"; document.body.className = "welcome"; const done = part => { Cfg.set("welcomed", true); part ? location.hash = "settings/" + part : win.goHome0() }

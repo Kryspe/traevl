@@ -10,7 +10,7 @@ export const DEFAULTS = {
     tabs: "left", sidebar: true, sidebarTop: false, sidebarWidth: 240, toolbarLabels: false, showNav: true, bookmarksBar: false,
     btnHome: true, btnBookmark: true, btnDownloads: true, btnAi: true, btnZoom: true, closeButtons: "all", newTabNext: false,
     zoom: 100, zooms: {}, forceDark: false, images: true, javascript: true, autoplay: false, smoothScroll: true, swipe: "on", pdf: true, popups: false, protectedVideo: true, language: "", spell: true, awake: "",
-    remember: true, history: true, blockCookies: true, gpc: true, disguise: true, https: false, hideIp: true, dnsPrefetch: false, strict: true, blocker: "full",
+    remember: true, history: true, blockCookies: true, gpc: true, shield: true, disguise: true, secureDns: true, https: true, hideIp: true, dnsPrefetch: false, strict: true, blocker: "full",
     askNotifications: true, askCamera: true, askLocation: true, askScreen: true, plainRed: true, savePasswords: true, neverSave: "",
     downloadFolder: "", askWhere: false,
     aiService: "", services: {}, aiPage: true, aiExtra: "", aiPrompts: "Summarise this page\nWhat are the key points?\nExplain this simply", aiEnter: true, aiWidth: 380, aiFont: 100, aiChars: 0, aiIgpu: false,
@@ -48,6 +48,8 @@ export function honest(url) {
 
 /** Sites see the Firefox this engine comes from. Our own name would break some of them, and nobody else would have it. */
 const UA = Cc["@mozilla.org/network/protocol;1?name=http"].getService(Ci.nsIHttpProtocolHandler).userAgent.replace(/ [^ ]+$/, ` Firefox/${parseInt(Services.appinfo.platformVersion)}.0`)
+/** Fonts most Linux computers have. Only these exist then: which others are installed tells computers apart better than nearly anything else. */
+const FONTS = ["Sans", "Sans Mono", "Serif"].map(f => "DejaVu " + f).concat(["Mono", "Sans", "Serif"].map(f => "Liberation " + f), ["Color Emoji", "Sans", "Sans Mono", "Serif", "Sans Math", "Sans Symbols", "Sans Symbols 2", ...["Arabic", "Hebrew", "Devanagari", "Thai"].flatMap(l => ["Sans " + l, "Serif " + l]), ...["JP", "KR", "SC", "TC", "HK"].flatMap(l => ["Sans CJK " + l, "Serif CJK " + l, "Sans Mono CJK " + l])].map(f => "Noto " + f)).join(",")
 /** What the settings mean for the engine. On the default branch: nothing is left behind in the profile. */
 function engine(v) {
     const set = (name, value) => { try { typeof value === "boolean" ? D.setBoolPref(name, value) : typeof value === "number" ? D.setIntPref(name, value) : D.setStringPref(name, value) } catch (e) { Cu.reportError(name + ": " + e) } }
@@ -56,6 +58,11 @@ function engine(v) {
         "media.eme.enabled": v.protectedVideo, "layout.spellcheckDefault": v.spell ? 1 : 0, "widget.disable-swipe-tracker": v.swipe === "off", "browser.cache.disk.capacity": v.cacheMb * 1024, "browser.cache.disk.smart_size.enabled": false,
         // privacy
         "network.cookie.cookieBehavior": v.blockCookies ? 5 : 0, "privacy.globalprivacycontrol.enabled": v.gpc, "privacy.fingerprintingProtection": v.disguise, "dom.security.https_only_mode": v.https, "dom.security.https_first": true,
+        // everybody looks the same, as in Tor and Mullvad Browser; the even sizes of pages are in window.css
+        "privacy.resistFingerprinting": v.shield, "privacy.spoof_english": v.shield && !v.language ? 2 : 1, "font.system.whitelist": v.shield ? FONTS : "", "media.peerconnection.ice.no_host": v.shield, "media.peerconnection.ice.proxy_only_if_behind_proxy": v.shield,
+        "network.lna.enabled": true, "network.lna.blocking": v.shield, "network.lna.websocket.enabled": v.shield, // a site asks before it reaches this computer or the home network
+        // names of sites are looked up encrypted and never fall back to the provider; names of the home network stay at home
+        "network.trr.mode": v.secureDns ? 3 : 5, "network.trr.uri": "https://dns.quad9.net/dns-query", "network.trr.excluded-domains": "lan,home,home.arpa,internal,intranet,localdomain,fritz.box",
         "media.peerconnection.ice.default_address_only": v.hideIp, "network.dns.disablePrefetch": !v.dnsPrefetch, "network.predictor.enabled": false, "network.prefetch-next": v.dnsPrefetch, "network.http.speculative-parallel-limit": v.dnsPrefetch ? 6 : 0,
         "places.history.enabled": v.remember && v.history, "network.IDN_show_punycode": false,
         // the lists of trackers and what is stripped from addresses, as in Firefox's strict protection
@@ -72,6 +79,9 @@ function engine(v) {
     v.language ? P.setStringPref("intl.accept_languages", v.language) : P.clearUserPref("intl.accept_languages")
 }
 engine(Cfg.v)
+/** Where the user turned the protection off with the lock, the site sees this computer as it is. */
+const spare = () => D.setStringPref("privacy.resistFingerprinting.exemptedDomains", Services.perms.all.filter(p => /^trackingprotection(-pb)?$/.test(p.type) && p.capability === Services.perms.ALLOW_ACTION).flatMap(p => { try { return [p.principal.host, "*." + p.principal.host] } catch { return [] } }).join(","))
+Services.obs.addObserver({ observe: p => { if (!p || p.QueryInterface(Ci.nsIPermission).type.startsWith("trackingprotection")) spare() } }, "perm-changed"); spare()
 
 // --- the look, the same rules as in Trævl ---
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255), hex = c => "#" + c.map(x => Math.round(Math.min(1, Math.max(0, x)) * 255).toString(16).padStart(2, "0")).join("")
@@ -95,6 +105,6 @@ export function look(v, systemLight, trying) {
 }
 /** Puts the look on a page of ours and keeps it there when the settings change. */
 export function wear(window) {
-    const m = window.matchMedia("(-moz-system-dark-theme)"), put = trying => { for (const [k, x] of Object.entries(look(Cfg.v, !m.matches, trying))) window.document.documentElement.style.setProperty(k, x) }
+    const m = window.matchMedia("(-moz-system-dark-theme)"), put = trying => { for (const [k, x] of Object.entries(look(Cfg.v, !m.matches, trying))) window.document.documentElement.style.setProperty(k, x); window.document.documentElement.toggleAttribute("shield", Cfg.v.shield) }
     put(); m.addEventListener("change", () => put()); Cfg.on(() => put(), window); return put
 }

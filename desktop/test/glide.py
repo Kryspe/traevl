@@ -3,7 +3,7 @@ import os; os.environ["DESK_HZ"] = "240"
 from desk import *
 page = "<title>h</title><style>body{margin:0;background:#111}article{height:560px;margin:16px;background:linear-gradient(teal,#222)}</style>" + "<article>x</article>" * 400 + """<script>const l=[];let y=0;const f=()=>{const n=scrollY;l.push([performance.now(),n]);y=n;requestAnimationFrame(f)};requestAnimationFrame(f)
 onkeydown=()=>{let m=l.length-1;while(m&&l[m][1]===l[m-1][1])m--;let a=0;while(a<m&&l[a][1]===l[a+1][1])a++;const r=[];for(let t=l[a][0];t<l[m][0];t+=250){const n=l.filter(x=>x[0]>=t&&x[0]<t+250);r.push([n.length*4,Math.abs(n.at(-1)[1]-n[0][1])])}fetch('/glide',{method:'POST',body:JSON.stringify(r)})}</script>"""
-d = Desk({"/": page}, probe=STEER, prefs={"traevl.settings": json.dumps({"welcomed": True})}); bad = 0
+d = Desk({"/": page}, probe=STEER, prefs={"traevl.settings": json.dumps({"welcomed": True, "shield": False})}); bad = 0
 def ok(name, good, got=""):
     global bad; bad += not good; print("ok   " if good else "WRONG", name, "" if good else got)
 try:

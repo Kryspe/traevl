@@ -61,6 +61,8 @@ class Desk:
         # Nothing leaves the laptop: every name but localhost and *.test goes to a closed port.
         p = {"network.proxy.type": 1, "network.proxy.http": "127.0.0.1", "network.proxy.http_port": 9, "network.proxy.ssl": "127.0.0.1", "network.proxy.ssl_port": 9, "network.proxy.no_proxies_on": "localhost,.test,.taboola.com,.doubleclick.net", "network.dns.localDomains": "news.test,cdn.taboola.com,securepubads.g.doubleclick.net",
              "toolkit.telemetry.enabled": False, "datareporting.policy.dataSubmissionEnabled": False, "app.normandy.enabled": False, "network.captive-portal-service.enabled": False, "network.connectivity-service.enabled": False, "extensions.update.enabled": False, **(prefs or {})}
+        # the pages of the tests are plain http and their names are known only here
+        if "traevl.settings" in p or not (self.d / "profile/prefs.js").exists(): p["traevl.settings"] = json.dumps({"https": False, "secureDns": False, **json.loads(p.get("traevl.settings", "{}"))})
         if firefox: p.update({"browser.dom.window.dump.enabled": True, "devtools.console.stdout.chrome": True, "marionette.port": 0, "browser.aboutwelcome.enabled": False, "termsofuse.bypassNotification": True, "browser.shell.checkDefaultBrowser": False, "browser.startup.homepage_override.mstone": "ignore"})
         (self.d / "profile/user.js").write_text("".join(f"user_pref({json.dumps(k)}, {json.dumps(v)});\n" for k, v in p.items()))
         env = {k: v for k, v in os.environ.items() if k not in ("WAYLAND_DISPLAY", "DISPLAY", "DBUS_SESSION_BUS_ADDRESS", "NIRI_SOCKET")}
