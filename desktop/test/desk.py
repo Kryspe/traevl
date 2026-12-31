@@ -126,4 +126,5 @@ class Desk:
         except ProcessLookupError: pass # it has closed by itself
         except Exception: os.killpg(self.p.pid, signal.SIGKILL)
         self.srv.shutdown()
+        subprocess.run(["fusermount3", "-uzq", str(self.d / "run/gvfs")], stderr=subprocess.DEVNULL) # the desktop's file service leaves its mount behind
         if not keep: shutil.rmtree(self.d, ignore_errors=True)
