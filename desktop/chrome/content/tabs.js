@@ -90,7 +90,7 @@ const Tabs = window.Tabs = {
         Find.close(); $("link").hidden = true; tellAt(""); if (document.fullscreenElement) document.exitFullscreen()
         this.lay(before); this.show(); Asks.draw(); Dialogs.draw(); tab.row.scrollIntoView({ block: "nearest" })
         opened?.(); this.tell("TabSelect", { tab, before: closing ? undefined : before }); this.rank(); Session.touch()
-        if (!opened && document.activeElement !== $("address")) tab.linkedBrowser.focus()
+        if (opened ? tab.wants !== HOME : document.activeElement !== $("address")) tab.linkedBrowser.focus() // a new page gets the keyboard at once, the start page leaves it to the address
     },
     /** Which pages are on the screen: the open one, and the one beside it. */
     lay(before) {

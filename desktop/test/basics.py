@@ -20,7 +20,7 @@ pages = {
     "/file": lambda h: (200, {"Content-Type": "application/octet-stream", "Content-Disposition": 'attachment; filename="thing.bin"'}, b"x" * 300000),
     "/full": html(f"<div id=d>film</div><button {big} onclick='d.requestFullscreen().then(()=>document.title=\"full\",e=>document.title=e.name)'>x</button><script>document.onfullscreenchange=()=>{{if(!document.fullscreenElement)document.title='small'}}</script>"),
     "/pop": html("<script>window.open('/two')</script>"), "/story": article,
-    "/link": html(f"<a {big} href=/two>a link</a>"), "/blank": html(f"<a {big} href=/two target=_blank>a link</a>"), "/spell": html(f"<textarea {big} spellcheck=true lang=en>helllo </textarea><script>document.querySelector('textarea').focus()</script>"),
+    "/link": html(f"<a {big} href=/two>a link</a>"), "/keys": html("<script>onkeydown=e=>document.title='key '+e.key</script>", "Keys"), "/blank": html(f"<a {big} href=/two target=_blank>a link</a>"), "/spell": html(f"<textarea {big} spellcheck=true lang=en>helllo </textarea><script>document.querySelector('textarea').focus()</script>"),
 }
 js = HELP + """
 await step1("drop-down", async () => { await show("/select"); click(100, 40); const p = await until(() => { const p = document.getElementById("ContentSelectDropdown")?.menupopup ?? $$("#ContentSelectDropdown menupopup")[0]; return p?.state === "open" && p }); p.activateItem(p.children[2]); return await until(() => title() === "three") })
@@ -45,6 +45,7 @@ await step1("pop-up blocked", async () => { await show("/pop"); const b = await 
 await step1("reader", async () => { await show("/story"); const b = await until(() => !document.getElementById("reader").hidden && document.getElementById("reader")); b.click(); await until(() => Tabs.active.url.startsWith("about:reader")); const text = await until(async () => /Once upon/.test((await Tabs.page(Tabs.active, "text"))?.text)); const a = document.getElementById("address").value; read(); return [!!text, a, await until(() => Tabs.active.url.endsWith("/story"))] })
 await step1("link menu", async () => { await show("/link"); click(100, 40, { type: "contextmenu", button: 2 }); const m = document.getElementById("contentAreaContextMenu"); await until(() => m.state === "open"); const all = [...m.children].map(x => x.label).filter(Boolean); m.hidePopup(); return all })
 await step1("spelling", async () => { await show("/spell"); await sleep(600); click(30, 32, { type: "contextmenu", button: 2 }); const m = document.getElementById("contentAreaContextMenu"); await until(() => m.state === "open"); const all = [...m.children].map(x => x.label).filter(Boolean).slice(0, 3); m.hidePopup(); return all })
+await step1("the keyboard is in a new tab", async () => { focusAddress(); const t = Tabs.add(base + "/keys"); await until(() => title() === "Keys" && !t.busy); await sleep(150); key("x"); const ok = await until(() => title() === "key x", 1500); Tabs.close(t); return ok })
 await step1("new tab from a link", async () => { await show("/blank"); const n = Tabs.all.length, from = Tabs.active; click(100, 40); const ok = await until(() => Tabs.all.length === n + 1 && title() === "Two"); Tabs.close(Tabs.active); return ok && Tabs.active === from })
 await step1("ctrl click", async () => { await show("/link"); const n = Tabs.all.length, from = Tabs.active; click(100, 40, { ctrlKey: true }); return await until(() => Tabs.all.length === n + 1) && Tabs.active === from })
 await step1("back and forward", async () => { await show("/two"); await show("/words"); key("KEY_ArrowLeft", { altKey: true }); const a = await until(() => Tabs.active.url.endsWith("/two")); await sleep(200); key("KEY_ArrowRight", { altKey: true }); return a && await until(() => Tabs.active.url.endsWith("/words")) })
@@ -52,7 +53,7 @@ await step1("suggestions", async () => { focusAddress(); type("local"); await un
 await step1("bookmark", async () => { await show("/two"); key("d", { ctrlKey: true }); return await until(() => Tabs.active.marked) })
 return results
 """
-want = {"drop-down": True, "prompt": True, "sign-in": True, "may lose text": True, "notifications": True, "find": ["1 of 3", "2 of 3", False], "zoom": ["1.10", "1.10", "110 %", True], "save as PDF": "%PDF-", "show a PDF": True, "full screen": [True, 0, 0, True], "pop-up blocked": True, "new tab from a link": True, "ctrl click": True, "back and forward": True, "bookmark": True}
+want = {"the keyboard is in a new tab": True, "drop-down": True, "prompt": True, "sign-in": True, "may lose text": True, "notifications": True, "find": ["1 of 3", "2 of 3", False], "zoom": ["1.10", "1.10", "110 %", True], "save as PDF": "%PDF-", "show a PDF": True, "full screen": [True, 0, 0, True], "pop-up blocked": True, "new tab from a link": True, "ctrl click": True, "back and forward": True, "bookmark": True}
 if __name__ == "__main__":
     d = Desk(pages, probe=js, host="localhost", prefs={"spellchecker.dictionary_path": str(pathlib.Path(__file__).parent / "words"), "media.navigator.streams.fake": True, "network.dns.disableIPv6": True, "media.navigator.permission.disabled": False})
     try:
@@ -60,7 +61,7 @@ if __name__ == "__main__":
             if k in want: return v == want[k]
             return {"place refused": lambda: "know your location" in str(v), "camera": lambda: v[0] is True and "camera and microphone" in v[1], "empty field": lambda: isinstance(v, str) and len(v) > 5, "download": lambda: v[:3] == ["thing.bin", 300000, 300000], "no such site": lambda: "can't be found" in str(v[0]) and "invalidname" in v[1] and v[2] is True,
                     "reader": lambda: v[0] and v[1].endswith("/story") and v[2], "link menu": lambda: "Open link in new tab" in v and "Inspect" in v, "spelling": lambda: "hello" in v, "find in a PDF": lambda: "of 3" in v, "suggestions": lambda: v[1] > 1}[k]()
-        bad = d.judge(fine, 25)
+        bad = d.judge(fine, 26)
         if "-p" in sys.argv: d.shot(sys.argv[-1])
         sys.exit(bool(bad))
     finally: d.close()
