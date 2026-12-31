@@ -1,0 +1,4 @@
+manifest chrome/chrome.manifest
+category webextension-modules traevl chrome://traevl/content/ext/modules.json
+category webextension-scripts c-traevl chrome://traevl/content/ext/tracker.js
+category webextension-scripts-addon traevl chrome://browser/content/child/ext-browser.js

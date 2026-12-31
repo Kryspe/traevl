@@ -15,9 +15,9 @@
   <a href="#co-neumí">Co neumí</a>
 </p>
 
-*Trævl* je dánsky nitka nebo vlákno. Stránky vykresluje Chromium přes Qt WebEngine. Všechno kolem nich, od karet po seznam hesel, je napsané v Rustu a QML. [Verze pro telefony](#v-telefonu) jsou samostatné aplikace se stejným vzhledem. Nepotřebujete žádný účet, nic se nikam nehlásí a nestojí za tím žádná firma.
+*Trævl* je dánsky nitka nebo vlákno. V počítači je to vlastní okno nad jádrem Firefoxu, který máte nainstalovaný: Firefox vykresluje stránky a spouští rozšíření, všechno kolem je Trævl. [Verze pro telefony](#v-telefonu) jsou samostatné aplikace se stejným vzhledem. Nepotřebujete žádný účet, nic se nikam nehlásí a nestojí za tím žádná firma.
 
-Je to mladý projekt jednoho člověka. Než si z něj uděláte jediný prohlížeč, přečtěte si, [co neumí](#co-neumí). Rozhraní je zatím jen v angličtině.
+Je to mladý projekt jednoho člověka. Než si z něj uděláte jediný prohlížeč, přečtěte si, [co neumí](#co-neumí). Rozhraní je zatím jen v angličtině. Mozilla projekt nevytvořila ani neschválila.
 
 <p align="center">
   <img src=".github/readme/ask.webp" width="88%" alt="Článek o rybnících a vedle něj panel AI, který ve čtyřech řádcích vysvětluje, proč led vzniká nahoře">
@@ -36,26 +36,17 @@ Je to mladý projekt jednoho člověka. Než si z něj uděláte jediný prohlí
 
 ### Linux
 
-Potřebujete Qt 6.10 nebo novější s Qt WebEngine (vyzkoušeno s 6.12), Rust, `lld` a `curl`. K ukládání hesel a klíčů k AI také `libsecret` a klíčenku (GNOME Keyring, KWallet nebo KeePassXC).
-
-**Arch, CachyOS, EndeavourOS**
+Potřebujete Firefox 162 nebo novější z vaší distribuce nebo od Mozilly (ne jako Snap nebo Flatpak), `curl` a `unzip`. K ukládání hesel a klíčů k AI také `secret-tool` z balíčku `libsecret` a klíčenku (GNOME Keyring, KWallet nebo KeePassXC). Nic se nekompiluje.
 
 ```sh
-sudo pacman -S --needed git qt6-webengine qt6-declarative rust lld curl libsecret sqlite
-git clone https://github.com/Kryspe/traevl
-cd traevl/packaging && makepkg -si
-```
-
-**Ostatní distribuce**, jen pro vašeho uživatele a bez roota:
-
-```sh
+sudo pacman -S --needed git firefox curl unzip libsecret   # Arch, CachyOS, EndeavourOS
 git clone https://github.com/Kryspe/traevl
 cd traevl
-packaging/install.sh          # nainstaluje do ~/.local
-packaging/install.sh remove   # a zase odebere
+packaging/install.sh          # jen pro vašeho uživatele, bez roota; po `git pull` stejně aktualizujete
+packaging/install.sh remove   # zase odebere, vaše data zůstanou
 ```
 
-Jen na vyzkoušení stačí `cargo run --release`.
+Instalace přidá uBlock Origin z obchodu Mozilly. Váš Firefox a jeho data zůstanou, jak jsou, Trævl má vlastní profil. Bezpečnostní opravy jádra přicházejí s vaším Firefoxem, proto ho aktualizujte a Trævl potom spusťte znovu.
 
 <details>
 <summary>Co se vyplatí přidat</summary>
@@ -63,14 +54,18 @@ Jen na vyzkoušení stačí `cargo run --release`.
 | Balíček | K čemu je |
 | --- | --- |
 | `ollama` | AI ve vašem počítači, zdarma a bez internetu |
+| `hunspell-en_us` a další | pravopis ve vašich jazycích |
 | `libnotify` | oznámení ze stránek |
-| `xdg-desktop-portal` | výběr souborů v samostatném procesu |
-| `geoclue` | poloha pro stránky, kterým ji povolíte |
-| `libarchive` | chráněné video (Widevine) |
+| `xdg-desktop-portal` | okna vašeho prostředí pro výběr souborů a tisk |
 
 </details>
 
-Bezpečnostní opravy jádra přicházejí s balíčkem Qt WebEngine z vaší distribuce, proto ho aktualizujte.
+<details>
+<summary>Máte Trævl 0.3 nebo starší?</summary>
+
+Do prosince 2026 vykreslovalo stránky v počítači Chromium přes Qt WebEngine. Tato verze zůstává ve větvi [`qt`](https://github.com/Kryspe/traevl/tree/qt). Nová má vedle ní vlastní profil: **Settings → General → Bring bookmarks and history from another browser** převezme záložky, historii, otevřené karty, nastavení i skripty. Uložená hesla jsou společná, protože jsou ve vaší klíčence.
+
+</details>
 
 ### Android
 
@@ -149,30 +144,31 @@ Adresní řádek je dole, kam dosáhne palec. Agenti, dvě stránky vedle sebe, 
 Tohle je verze pro počítač.
 
 <details>
-<summary><b>Soukromí a blokování</b> · 10</summary>
+<summary><b>Soukromí a blokování</b> · 9</summary>
 
-- **Reklamy a sledování** blokuje podle seznamů uBlock Originu včetně jeho oprav pro jednotlivé weby. Můžete přidat vlastní seznamy a pravidla.
-- **Cookies cizích webů** jsou blokované.
+- **Reklamy a sledování** blokuje úplný uBlock Origin se všemi seznamy, vašimi pravidly a tlačítkem na liště. Vedle něj fungují seznamy Firefoxu a z adres se odstraňují sledovací kódy.
+- **Cookies cizích webů** jsou oddělené: firma, která je na mnoha webech, dostane na každém z nich novou sklenici.
 - **Global Privacy Control** říká webům, aby vaše údaje neprodávaly.
 - **Podvržené adresy** ukáže pravým jménem: аpple.com s azbukovým а vypadá jako `xn--pple-43d.com`.
-- **Hůř rozpoznatelný počítač:** obrázky a zvuk, které si weby měří, vycházejí na každém webu a po každém spuštění trochu jinak. Weby vidí jen běžná písma, 8 procesorů, plnou baterii a obecnou grafickou kartu.
-- **Soukromá okna** jsou samostatné programy a s běžným oknem nic nesdílejí.
-- **Všechno zapomenout** může při každém startu, když budete chtít.
+- **Hůř rozpoznatelný počítač:** weby vidí jen běžná písma, obecnou grafickou kartu a mírně pozměněné obrázky a zvuk.
+- **Soukromá okna** si po zavření nic nenechají.
+- **Všechno zapomenout** může při každém zavření, když budete chtít.
 - **Weby jsou oddělené** ve vlastních procesech, i když je jeden vložený do druhého.
-- **Napsané adresy se otevírají šifrovaně.** Nikdy se neotevřou bez šifrování jen proto, že jsou tak v historii.
-- **Místní stránky** nedostanou z disku žádný další soubor, dokud nepovolíte jejich složku.
+- **Nejdřív šifrovaně.** Každého webu se prohlížeč zeptá na šifrované spojení. Když budete chtít, stránka bez něj se otevře až po vašem souhlasu.
 
 </details>
 
 <details>
-<summary><b>Karty a okna</b> · 12</summary>
+<summary><b>Karty a okna</b> · 14</summary>
 
-- **Svislé karty** na boku, připnuté nahoře. Skrytý panel vyjede u okraje okna.
-- **Po restartu je všechno zpátky**, včetně Zpět a Vpřed u každé karty.
+- **Svislé karty** na boku, nebo řada nahoře. Připnuté jsou první. Skrytý panel vyjede u okraje okna.
+- **Skupiny** se jménem a barvou. Karty do nich přetáhnete a zase vytáhnete, klepnutím na jméno skupinu sbalíte a přesunout ji jde i celou. Odkaz z karty ve skupině se otevře ve skupině.
+- **Několik karet najednou:** vyberete je klepnutím s klávesou `Ctrl` nebo `Shift` a pak je společně seskupíte, přesunete nebo zavřete.
+- **Po restartu je všechno zpátky**, včetně skupin a tlačítek Zpět a Vpřed u každé karty.
 - **Druhé okno** přes `Ctrl+N` nebo z nabídky odkazu či karty.
 - **Dvě stránky vedle sebe** přes `Ctrl+Alt+S`.
 - **Pracovní prostory**, třeba Škola a Práce, každý s vlastním seznamem karet. Přepnete je klepnutím nad kartami nebo přes `Ctrl+Alt+W`. Nic se nezavírá, skryté karty odpočívají jako všechny ostatní.
-- **Plynulý jako váš displej:** stránky se kreslí i 240krát za sekundu a víc, samotný Qt WebEngine zůstává na 60. Když se jen díváte, a také na baterii, sám zpomalí na 60. Napořád jde vybrat i plná rychlost, 120 nebo 60. Na touchpadu se stránka drží prstů a po jejich zvednutí plynule dojede. Kde web ukazuje jedno video po druhém, jedno přejetí je jedno video. Dva prsty do strany vrací zpět a posouvají vpřed jako ve Firefoxu.
+- **Plynulý jako váš displej** a šetrný k baterii: když posouváte stránku, hýbete myší nebo píšete, kreslí se tolik snímků za sekundu, kolik displej ukáže. Když se jen díváte, a také na baterii, jen 60. Napořád jde vybrat i plná rychlost, 120 nebo 60. Dva prsty do strany vracejí zpět a posouvají vpřed.
 - **Málo paměti:** skryté karty se po čtvrthodině pozastaví. Deset naposledy použitých zůstává načtených, ostatní se po dvou hodinách uvolní, pokud v nich není nic rozepsaného. Obě čísla si můžete změnit.
 - **Weby, které nikdy neusnou**, třeba chat.
 - **Stahování v horní liště:** kolik je hotovo, jak rychle to jde a jak dlouho ještě potrvá.
@@ -183,12 +179,22 @@ Tohle je verze pro počítač.
 </details>
 
 <details>
+<summary><b>Rozšíření a nástroje pro vývojáře</b> · 4</summary>
+
+- **Skutečná rozšíření** z [obchodu Mozilly](https://addons.mozilla.org/firefox/) včetně tlačítek, nabídek a zkratek: otevřete tam stránku rozšíření a klepněte na *Přidat do Firefoxu*. Musí být podepsaná Mozillou, stejně jako ve Firefoxu.
+- **Vývojářské nástroje Firefoxu** přes `F12`, ve vlastním okně.
+- **Vlastní skripty a styly** pro stránky, které si vyberete, viz [Soubory](#soubory).
+- **Agenti** mohou prohlížeč ovládat přes [browser-mcp](#agenti).
+
+</details>
+
+<details>
 <summary><b>Hesla</b> · 6</summary>
 
 - **Ukládají se do systémové klíčenky**, nikdy do souboru prohlížeče.
-- **Vyplní se jedním kliknutím do pole**, když máte pro web jen jedno přihlášení. Jinak si vyberete ze seznamu a stránka sama od sebe nikdy nic nedostane. Funguje to pouze na šifrovaných stránkách stejné domény, u několika firem jako Google a Microsoft i na jejich dalších doménách. Když se web zeptá na heslo až v dalším kroku, doplní se samo. `example.com.evil.net` nedostane nic.
+- **Vyplní se jedním klepnutím do pole**, když máte pro web jen jedno přihlášení. Jinak si vyberete ze seznamu a stránka sama od sebe nikdy nic nedostane. Funguje to pouze na šifrovaných stránkách stejné domény, u několika firem jako Google a Microsoft i na jejich dalších doménách. Když se web zeptá na heslo až v dalším kroku, doplní se samo. `example.com.evil.net` nedostane nic.
 - **Silná nová hesla** prohlížeč navrhne a hned uloží, takže se neztratí.
-- **Dashlane** funguje přes vlastní program pro příkazovou řádku, který umí jen číst. Postup je [níže](#otázky).
+- **Váš správce hesel** funguje jako rozšíření. Nabídky k uložení od Trævlu může vypnout.
 - **Import** z Chromu, Firefoxu nebo Dashlane.
 - **Bezpečnostní klíče** (FIDO2) fungují taky.
 
@@ -198,10 +204,10 @@ Tohle je verze pro počítač.
 <summary><b>Čtení a psaní</b> · 5</summary>
 
 - **Čtečka:** klepnutím na knihu v adresním řádku nebo přes `Ctrl+Alt+R` zůstane jen článek.
-- **Pravopis** kontroluje v jazycích vašeho počítače se slovníky LibreOffice. Nic z toho, co píšete, počítač neopustí.
-- **Hledání na stránce**, zvětšení, celá obrazovka, prohlížeč PDF a uložení do PDF.
+- **Pravopis** kontroluje se slovníky vašeho systému. Nic z toho, co píšete, počítač neopustí.
+- **Hledání na stránce**, zvětšení, celá obrazovka a prohlížeč PDF.
+- **Tisk** na papír přes `Ctrl+Alt+P`, uložení stránky do PDF přes `Ctrl+P`.
 - **Tmavé stránky:** ztmavit jde všechny weby.
-- **Vlastní skripty a styly** pro stránky, které si vyberete, viz [Soubory](#soubory).
 
 </details>
 
@@ -218,18 +224,19 @@ Tohle je verze pro počítač.
 
 </details>
 
-### Kolik zabere paměti?
+### Kolik zabere paměti a jak je rychlý?
 
-Stejných šest otevřených webů (zprávy, wiki, kód), změřeno 26. prosince 2026 na jednom notebooku:
+Stejných šest otevřených skutečných webů, všechny prohlížeče s blokováním reklam, změřeno jednou 30. prosince 2026 na jednom notebooku. Speedometer 3.1 říká, jak rychle běží webové aplikace, víc je líp:
 
-| Prohlížeč | Paměť |
-| --- | --- |
-| Chromium | 815 MB |
-| **Trævl** | **880 MB** |
-| Firefox | 1360 MB |
-| LibreWolf | 1520 MB |
+| Prohlížeč | Paměť | Speedometer |
+| --- | --- | --- |
+| Chrome | 0,97 GB | 25,2 |
+| **Trævl** | **1,15 GB** | **21,7** |
+| LibreWolf | 1,42 GB | 17,9 |
+| Firefox | 1,55 GB | 21,2 |
+| Zen | 1,64 GB | 20,8 |
 
-Od té doby se oddělují i weby vložené do stránky, což přidá asi 15 %.
+Měří to `desktop/measure/cost.py`.
 
 ## Otázky
 
@@ -249,27 +256,23 @@ Trævl sám neposílá žádné statistiky ani hlášení.
 </details>
 
 <details>
-<summary>Jak připojím Dashlane?</summary>
+<summary>Jak přidám Dashlane, Bitwarden nebo jiné rozšíření?</summary>
 
-1. Stáhněte `dcli-linux-x64` z [vydání](https://github.com/Dashlane/dashlane-cli/releases/latest) a porovnejte výstup `sha256sum ~/Downloads/dcli-linux-x64` se součtem uvedeným u souboru.
-2. Spusťte `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`.
-3. Spusťte `~/.local/bin/dcli sync` a přihlaste se.
-
-Prohlížeč vaše hlavní heslo nikdy neuvidí. Přihlašovací údaje umí číst, nové přidávat neumí. Protože programu od Dashlane trvá odpověď sekundu i déle, údaje pro daný web se načtou, jakmile se objeví přihlašovací formulář. Čekají nejvýš deset minut v paměti, nikdy v souboru.
+Otevřete jeho stránku na [addons.mozilla.org](https://addons.mozilla.org/firefox/) a klepněte na *Přidat do Firefoxu*. Trævl ukáže, co rozšíření chce dělat, a zeptá se vás. Spravujete ho v **Settings → Extensions and agents**.
 
 </details>
 
 <details>
 <summary>Nehraje Netflix nebo Spotify</summary>
 
-Zapněte **Settings → Websites → Protected video**. Stáhne se Widevine od Googlu, k čemuž je potřeba `bsdtar` z balíčku libarchive. Některé služby prohlížeče, které neznají, i tak odmítnou.
+Zkontrolujte, že je zapnuté **Settings → Websites → Protected video**. První taková služba stáhne Widevine od Googlu, což chvíli trvá, potom stránku načtěte znovu. Některé služby prohlížeče, které neznají, i tak odmítnou.
 
 </details>
 
 <details>
 <summary>Proč nepoužít prostě Firefox nebo Chromium?</summary>
 
-Klidně můžete, jsou dobré. Trævl je pro lidi, kteří chtějí svislé karty, blokování a AI podle vlastního výběru bez pěti rozšíření a mají rádi program, který se dá celý přečíst.
+Klidně můžete, jsou dobré. Trævl je pro lidi, kterým vyhovuje jádro a rozšíření Firefoxu, ale chtějí svislé karty, pracovní prostory, agenty a AI podle vlastního výběru v malém okně bez čehokoli navíc.
 
 </details>
 
@@ -277,10 +280,9 @@ Klidně můžete, jsou dobré. Trævl je pro lidi, kteří chtějí svislé kart
 
 | Kde | Co |
 | --- | --- |
-| `~/.config/traevl/settings.json` | nastavení, která se liší od výchozích |
-| `~/.config/traevl/scripts/` | vaše skripty (`.js`) a styly (`.css`) |
-| `~/.local/share/traevl/` | záložky, historie, karty, data webů |
-| `~/.cache/traevl/` | seznamy k blokování a uložené části webů |
+| `~/.local/share/traevl-profile/` | všechno: nastavení, záložky, historie, karty, rozšíření, data webů |
+| `~/.local/share/traevl-profile/scripts/` | vaše skripty (`.js`) a styly (`.css`) |
+| `~/.local/lib/traevl/` | program sám |
 
 Skript říká, kde má běžet, stejně jako v Tampermonkey:
 
@@ -295,32 +297,26 @@ U stylu slouží stejně `/* @match https://example.com/* */`. Bez něj platí v
 
 ## Co neumí
 
-- Přehrát chráněné video hned po instalaci, viz [Otázky](#otázky).
-- Zamknout kurzor pro hry. Qt WebEngine to na Waylandu odmítá.
-- Synchronizovat mezi zařízeními, používat passkeys ze správce hesel nebo ukládat nová přihlášení do Dashlane.
-- Vyplnit přihlášení uvnitř rámců, například v přihlašovacím okně jiného webu vloženém do stránky.
-- Tisknout přímo. Stránku uloží jako PDF a to vytisknete z prohlížeče PDF.
-- Přesunout kartu do jiného okna bez nového načtení. Agenti a jejich karty zůstávají v prvním okně.
-- Poznat, že jeho okno není vidět, například na jiné ploše. Otevřená stránka běží dál.
-- Skrýt všechno před jinými účty v témže počítači. Během oznámení nebo ukládání hesla je v seznamu procesů vidět text oznámení, případně web a uživatelské jméno, nikdy ne heslo.
-- Zajistit anonymitu. Weby dál vidí vaši IP adresu, časové pásmo a jazyky a skript ve workeru z vlastního souboru uvidí skutečnou grafickou kartu. Na to použijte Tor Browser.
+- Fungovat bez Firefoxu. Velká nová verze Firefoxu navíc může změnit něco, na čem okno stojí. Když po aktualizaci Firefoxu něco nevypadá dobře, aktualizujte i Trævl.
+- Synchronizovat mezi zařízeními.
+- Přesunout kartu do jiného okna bez nového načtení.
+- Ukázat skupiny karet rozšířením.
+- Zajistit anonymitu. Weby dál vidí vaši IP adresu, časové pásmo a jazyky. Na to použijte Tor Browser.
 - Mluvit v nabídkách jinak než anglicky.
-- Spustit většinu rozšíření z Chromu. Načítání rozbalených je pokusné.
-- Slíbit YouTube bez reklam. Pravidla uBlock Originu používá, ale YouTube se pořád mění.
-- Otevřít úplně každou stránku. Se zapnutým prohlížečem PDF jádro na několika zamrzne, třeba na adblock-tester.com.
-- Běžet na Windows nebo macOS. Verze pro počítač je vyzkoušená jen na Linuxu.
+- Spustit rozšíření určená jen pro Chrome.
+- Běžet na Windows nebo macOS.
 - V telefonech: aplikace jsou vyzkoušené na emulovaných telefonech, na skutečných zatím ne.
 
 ## Vývoj
 
+Verze pro počítač je ve složce `desktop/`: JavaScript a CSS nad jádrem Firefoxu, bez kompilace a bez balíčků. `desktop/bin/traevl` ji spustí přímo ze složky.
+
 ```sh
-cargo test
-cargo build --release
-tests/window/run.sh     # prokliká skutečné okno na skryté ploše, 30 sad, asi 25 minut
+python3 desktop/test/tabs.py      # prokliká skutečné okno na skryté ploše
 ```
 
 Co je v kterém souboru, popisuje [anglická verze](README.md#work-on-it).
 
 ## Licence
 
-Trævl je svobodný software pod licencí [GNU GPL 3.0](LICENSE), protože `assets/ublock.json` vychází z uBlock Originu. Použité projekty a jejich licence najdete v [anglické verzi](README.md#licences) a ve složce `assets/licenses`.
+Trævl je svobodný software pod licencí [GNU GPL 3.0](LICENSE). Výjimkou jsou soubory v `desktop/chrome/content/ext/`, které vycházejí z Firefoxu pro Android a zůstávají pod [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). Použité projekty a jejich licence najdete v [anglické verzi](README.md#licences). Firefox je ochranná známka Mozilla Foundation.

@@ -1,0 +1,40 @@
+#!/bin/sh
+# Trævl with its own profile. `--entry` adds it to the program menu, which being the default browser needs too.
+set -e
+root=$(dirname "$(dirname "$(readlink -f "$0")")"); data=${XDG_DATA_HOME:-$HOME/.local/share}; home=${TRAEVL_HOME:-$data/traevl-profile}
+if [ -z "$TRAEVL_HOME" ] && [ -d "$data/traevl-prototype" ]; then home=$data/traevl-prototype; fi   # its name before the first release
+if [ "$1" = --entry ]; then
+    mkdir -p "$data/applications"; run=$root/bin/traevl
+    case $run in *[!A-Za-z0-9_./+-]*) run="\"$run\"" ;; esac   # only when it has to be: xdg-settings refuses a quoted path
+    cat > "$data/applications/traevl.desktop" <<E
+[Desktop Entry]
+Type=Application
+Name=Trævl
+GenericName=Web browser
+Comment=Browse the web and ask your own AI about pages
+Exec=$run %u
+Icon=traevl
+Terminal=false
+Categories=Network;WebBrowser;
+StartupWMClass=traevl
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/about;x-scheme-handler/unknown;
+Actions=window;private;
+
+[Desktop Action window]
+Name=New window
+Exec=$run
+
+[Desktop Action private]
+Name=New private window
+Exec=$run --private
+E
+    exit
+fi
+if [ ! -e "$home/first" ]; then
+    mkdir -p "$home/extensions"; chmod 700 "$home"
+    for x in ublock-origin:uBlock0@raymondhill.net dashlane:jetpack-extension@dashlane.com; do   # signed by Mozilla, and the engine checks that
+        if [ -e "$root/ext/${x%%:*}.xpi" ]; then cp "$root/ext/${x%%:*}.xpi" "$home/extensions/${x#*:}.xpi"; fi
+    done
+    touch "$home/first"
+fi
+exec "$root/bin/traevl-gecko" -profile "$home" "$@"

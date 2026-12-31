@@ -1,0 +1,22 @@
+/* What the window and our own pages have in common. The colours come from cfg.sys.mjs. */
+@namespace h url(http://www.w3.org/1999/xhtml);
+@font-face { font-family: "tabler-icons"; src: url(chrome://traevl/content/fonts/icons.ttf); }
+@font-face { font-family: "Source Sans 3"; src: url(chrome://traevl/content/fonts/SourceSans3.ttf); font-weight: 200 900; }
+:root { background: var(--bg); color: var(--text); font: var(--size) var(--font); appearance: none; }
+h|*[hidden] { display: none !important; }
+.i { font: 18px/1 "tabler-icons"; display: inline-block; min-width: 1em; text-align: center; }
+/* buttons and fields */
+h|button { appearance: none; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); color: var(--text2); font: inherit; font-weight: 500; margin: 0; min-width: var(--row); height: var(--row); padding: 0 12px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; flex: none; position: relative; }
+h|button:hover { background: var(--surface2); } h|button:active { background: var(--surface3); }
+h|button.q { background: none; border-color: transparent; padding: 0 6px; } h|button.q:hover { background: var(--surface2); }
+h|button.on { background: var(--accent-soft); color: var(--accent); }
+h|button.main { background: var(--accent); color: var(--accent-text); border-color: transparent; font-weight: 600; } h|button.main:hover { filter: brightness(1.08); }
+h|button.bad { color: var(--bad); } h|button:disabled { opacity: .4; }
+h|button:focus-visible, h|input:focus-visible, .tab:focus-visible { outline: 2px solid var(--text); outline-offset: -2px; }
+h|input, h|textarea, h|select { appearance: none; background: var(--surface); border: 1px solid var(--line-soft); border-radius: var(--radius); color: var(--text); font: inherit; min-height: var(--row); padding: 0 10px; margin: 0; box-sizing: border-box; min-width: 0; }
+h|select { background-image: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%2374a59a' stroke-width='1.6'><path d='m2.5 4.5 3.5 3.5 3.5-3.5'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; padding-right: 30px; }
+h|input::placeholder, h|textarea::placeholder { color: var(--text3); opacity: 1; }
+h|input[type=checkbox] { appearance: auto; min-height: 0; accent-color: var(--accent); }
+/* what an AI says */
+.says { line-height: 1.5; overflow-wrap: anywhere; user-select: text; font-size: calc(var(--size) * 1.03 * var(--talk, 1)); } .says p { margin: 0 0 8px; } .says ul { margin: 0 0 8px; padding-left: 20px; } .says li { margin: 3px 0; } .says li.in { margin-left: 18px; } .says b { font-weight: 700; } .says u { text-decoration-color: var(--accent); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.says h4 { font-size: 1em; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--accent); margin: 14px 0 6px; } .says a { color: var(--accent); } .says code, .says pre { font-family: monospace; font-size: .92em; background: var(--surface2); border-radius: var(--radius); } .says code { padding: 1px 5px; } .says pre { padding: 8px 10px; white-space: pre-wrap; margin: 0 0 8px; }

@@ -15,9 +15,9 @@
   <a href="#what-it-cant-do">What it can't do</a>
 </p>
 
-*Trævl* is Danish for a thread or a fibre. Pages are drawn by Chromium through Qt WebEngine. Everything around them, from the tabs to the password list, is written in Rust and QML. The [phone versions](#on-the-phone) are apps of their own with the same look. There is no account, no telemetry and no company behind it.
+*Trævl* is Danish for a thread or a fibre. On the computer it is a window of its own on the engine of the Firefox you have installed: Firefox draws the pages and runs the extensions, everything around them is Trævl. The [phone versions](#on-the-phone) are apps of their own with the same look. There is no account, no telemetry and no company behind it.
 
-It is a young project made by one person. Read [What it can't do](#what-it-cant-do) before you make it your only browser.
+It is a young project made by one person. Read [What it can't do](#what-it-cant-do) before you make it your only browser. It isn't made or approved by Mozilla.
 
 <p align="center">
   <img src=".github/readme/ask.webp" width="88%" alt="An article about ponds with the Ask AI panel beside it, which explains in four lines why ice begins at the top">
@@ -36,26 +36,17 @@ It is a young project made by one person. Read [What it can't do](#what-it-cant-
 
 ### Linux
 
-You need Qt 6.10 or newer with Qt WebEngine (tested with 6.12), Rust, `lld` and `curl`. For saving passwords and AI keys also `libsecret` and a keyring (GNOME Keyring, KWallet or KeePassXC).
-
-**Arch, CachyOS, EndeavourOS**
+You need Firefox 162 or newer from your distribution or from Mozilla (not as Snap or Flatpak), `curl` and `unzip`. For saving passwords and AI keys also `secret-tool` from `libsecret` and a keyring (GNOME Keyring, KWallet or KeePassXC). There is nothing to compile.
 
 ```sh
-sudo pacman -S --needed git qt6-webengine qt6-declarative rust lld curl libsecret sqlite
-git clone https://github.com/Kryspe/traevl
-cd traevl/packaging && makepkg -si
-```
-
-**Other distributions**, for your user only and without root:
-
-```sh
+sudo pacman -S --needed git firefox curl unzip libsecret   # Arch, CachyOS, EndeavourOS
 git clone https://github.com/Kryspe/traevl
 cd traevl
-packaging/install.sh          # installs into ~/.local
-packaging/install.sh remove   # and takes it away again
+packaging/install.sh          # for your user only, without root. Again after `git pull` it updates
+packaging/install.sh remove   # takes it away again, your data stays
 ```
 
-To only try it, run `cargo run --release`.
+It brings uBlock Origin from Mozilla's shop with it. Your Firefox and its data stay as they are, Trævl has a profile of its own. Security updates of the engine come with your Firefox, so keep it updated and start Trævl again after that.
 
 <details>
 <summary>What is worth adding</summary>
@@ -63,14 +54,18 @@ To only try it, run `cargo run --release`.
 | Package | What for |
 | --- | --- |
 | `ollama` | an AI on your computer, free and offline |
+| `hunspell-en_us` and others | spelling in your languages |
 | `libnotify` | notifications of sites |
-| `xdg-desktop-portal` | file dialogs in a process of their own |
-| `geoclue` | your location, for sites you allow it to |
-| `libarchive` | protected video (Widevine) |
+| `xdg-desktop-portal` | the file and print dialogs of your desktop |
 
 </details>
 
-Security updates of the engine come with your distribution's Qt WebEngine package, so keep it updated.
+<details>
+<summary>Coming from Trævl 0.3 or older?</summary>
+
+Until December 2026 the desktop version was drawn by Chromium through Qt WebEngine. It is still in the branch [`qt`](https://github.com/Kryspe/traevl/tree/qt). The new one has its own profile next to it: **Settings → General → Bring bookmarks and history from another browser** takes over bookmarks, history, open tabs, settings and scripts. Saved passwords are shared, because they are in your keyring.
+
+</details>
 
 ### Android
 
@@ -114,7 +109,7 @@ Two ways to give an agent a job, and both look the same in the browser:
 - **In the browser.** *Agents* at the side (`Ctrl+Shift+J`), write what you want, Enter. The Claude Code on your computer does it, with your account there. It gets this browser and nothing else: no files, no commands, no other connections.
 - **In a terminal.** Any agent with [browser-mcp](https://github.com/Kryspe/browser-mcp), such as Claude Code. Its jobs appear in the same list. The browser connects by itself at every start.
 
-Each job has its own tabs, grouped at the end of the sidebar. They run behind yours, signed in where you are, and leave the screen and the keyboard to you, unless you ask to be shown a tab. An agent can't see your tabs. It can search your history and bookmarks. Right-click one and choose *Give to …* to lend it; it is yours again when the job ends.
+Each job has its own tabs, together at the end of the sidebar. They run behind yours, signed in where you are, and leave the screen and the keyboard to you, unless you ask to be shown a tab. An agent can't see your tabs. It can search your history and bookmarks. Right-click one and choose *Give to …* to lend it; it is yours again when the job ends.
 
 - **Pause, stop, take over.** On the job, and above the page when you look at a tab it works in.
 - **When it needs you** the button in the toolbar says so, and the question stands above the page. The browser draws it, so a page can't fake it or answer it.
@@ -132,7 +127,7 @@ While a job given here runs, it costs one `claude` and one `node` process, toget
 <details>
 <summary>How it works inside</summary>
 
-`src/agent.rs` keeps the connection to browser-mcp, `src/worker.rs` runs Claude Code, `ui/Agents.qml` holds the jobs, `ui/Agent.qml` does the work and decides what is allowed. The page scripts are read from the folder that browser-mcp prepares (`~/.local/share/browser-mcp/extension-chromium`), so they always fit the installed version. browser-mcp has to accept the origin `builtin-agent://browser`. Not there: real keys (they are yours), starting downloads, cookies. A real mouse click works on the page itself, not inside frames.
+In `desktop/chrome/content/`, `link.sys.mjs` keeps the connection to browser-mcp, `jobs.sys.mjs` holds the jobs, runs Claude Code and decides what is allowed, `tools.sys.mjs` does the work and `agents.js` shows it. The page scripts are read from the folder that browser-mcp prepares (`~/.local/share/browser-mcp/extension`), so they always fit the installed version. browser-mcp has to accept the origin `builtin-agent://browser`.
 
 </details>
 
@@ -158,30 +153,31 @@ The address bar is at the bottom, where the thumb is. Agents, split view, the re
 This is the version for the computer.
 
 <details>
-<summary><b>Privacy and blocking</b> · 10</summary>
+<summary><b>Privacy and blocking</b> · 9</summary>
 
-- **Ads and trackers** are blocked with the lists of uBlock Origin and its fixes for sites. You can add lists and rules of your own.
-- **Cookies of other sites** are blocked.
+- **Ads and trackers** are blocked by the complete uBlock Origin, with all its lists, your own rules and its button in the toolbar. The tracker lists of Firefox work beside it and tracking codes are taken off addresses.
+- **Cookies of other sites** are kept apart: a company that is on many sites gets a new jar on each of them.
 - **Global Privacy Control** tells sites not to sell your data.
 - **Look-alike addresses** show their real name: аpple.com with a Cyrillic а appears as `xn--pple-43d.com`.
-- **Harder to recognise:** pictures and sound that sites measure come out slightly different on every site and after every start. Sites see only common fonts, 8 processors, a full battery and a general graphics card.
-- **Private windows** are programs of their own and share nothing with the normal one.
-- **Forget everything** at each start, if you want.
+- **Harder to recognise:** sites see only common fonts, a general graphics card and slightly changed pictures and sound.
+- **Private windows** keep nothing after they are closed.
+- **Forget everything** at each close, if you want.
 - **Sites are kept apart** in processes of their own, also when one sits inside another.
-- **Typed addresses are encrypted.** One is never opened without encryption just because the history has it that way.
-- **Local pages** get no other files from your disk until you allow their folder.
+- **Encrypted first.** Every site is asked for an encrypted connection. If you want, a page without one opens only after you agree.
 
 </details>
 
 <details>
-<summary><b>Tabs and windows</b> · 12</summary>
+<summary><b>Tabs and windows</b> · 14</summary>
 
-- **Vertical tabs** at the side, pinned ones on top. The hidden sidebar comes out at the edge of the window.
-- **Everything is back after a restart**, with Back and Forward of every tab.
+- **Vertical tabs** at the side, or a row at the top. Pinned ones come first. The hidden sidebar comes out at the edge of the window.
+- **Groups** with a name and a colour. Drag tabs in and out, fold a group with a click on its name, move it as a whole. A link from a tab in a group opens in the group.
+- **Several tabs at once:** choose them with `Ctrl` or `Shift` and a click, then group, move or close them together.
+- **Everything is back after a restart**, with groups and with Back and Forward of every tab.
 - **A second window** with `Ctrl+N`, or from the menu of a link or a tab.
 - **Two pages side by side** with `Ctrl+Alt+S`.
 - **Workspaces**, such as School and Work, each with its own list of tabs. Switch with a click above the tabs or with `Ctrl+Alt+W`. Nothing is closed, the hidden tabs rest like any other.
-- **As smooth as your screen:** pages are drawn up to 240 times a second and more, where Qt WebEngine alone stays at 60. When you only watch, and on battery, it slows down to 60 by itself. You can also choose full speed, 120 or 60 for always. On a touchpad the page follows your fingers closely and glides on when you lift them. Where a site shows one video at a time, one swipe is one video. Two fingers to the side go back and forward, as in Firefox.
+- **As smooth as your screen**, and easy on the battery: while you scroll, point or type, as many pictures a second are drawn as the screen shows. When you only watch, and on battery, 60. You can also choose full speed, 120 or 60 for always. Two fingers to the side go back and forward.
 - **Little memory:** hidden tabs are paused after a quarter of an hour. The ten you used last stay loaded, the others are unloaded after two hours, unless something is written in them. Both numbers are yours to choose.
 - **Sites that never sleep**, such as a chat.
 - **Downloads in the toolbar:** how much is done, how fast it goes and how long it will take.
@@ -192,12 +188,22 @@ This is the version for the computer.
 </details>
 
 <details>
+<summary><b>Extensions and tools for developers</b> · 4</summary>
+
+- **Real extensions** from [Mozilla's shop](https://addons.mozilla.org/firefox/), with their buttons, menus and shortcuts: open a page there and click *Add to Firefox*. They have to be signed by Mozilla, as in Firefox.
+- **The developer tools of Firefox** with `F12`, in a window of their own.
+- **Your own scripts and styles** for the pages you choose, see [Files](#files).
+- **Agents** can use the browser through [browser-mcp](#agents).
+
+</details>
+
+<details>
 <summary><b>Passwords</b> · 6</summary>
 
 - **Saved in your system keyring**, never in a file of the browser.
 - **Filled in by one click on the field** when the site has just one login. With more of them you choose from a list, and a page never gets anything by itself. It works only on encrypted pages of the same registered domain, or of the same company for a few such as Google and Microsoft. When a site asks for the password on the next step, it follows by itself. `example.com.evil.net` gets nothing.
 - **Strong new ones** are suggested and saved at once, so they can't get lost.
-- **Dashlane** works through its own command line program, which can only read. See [below](#questions).
+- **Your password manager** works as an extension. It can turn off Trævl's own offers to save.
 - **Import** from Chrome, Firefox or Dashlane.
 - **Security keys** (FIDO2) work too.
 
@@ -207,10 +213,10 @@ This is the version for the computer.
 <summary><b>Reading and writing</b> · 5</summary>
 
 - **Reader:** a click on the book in the address field, or `Ctrl+Alt+R`, leaves only the article.
-- **Spelling** is checked in the languages of your computer, with the dictionaries of LibreOffice. Nothing you write leaves it.
-- **Find in page**, zoom, full screen, PDF viewer, save as PDF.
+- **Spelling** is checked with the dictionaries of your system. Nothing you write leaves the computer.
+- **Find in page**, zoom, full screen, PDF viewer.
+- **Print** on paper with `Ctrl+Alt+P`, or save the page as a PDF with `Ctrl+P`.
 - **Dark pages:** make all sites dark, if you like.
-- **Your own scripts and styles** for the pages you choose, see [Files](#files).
 
 </details>
 
@@ -227,18 +233,19 @@ This is the version for the computer.
 
 </details>
 
-### How much memory?
+### How much memory, and how fast?
 
-The same six news, wiki and code sites open, measured on 26 December 2026 on one laptop:
+The same six real sites open, all browsers with ad blocking, measured once on 30 December 2026 on one laptop. Speedometer 3.1 says how fast web apps run, more is better:
 
-| Browser | Memory |
-| --- | --- |
-| Chromium | 815 MB |
-| **Trævl** | **880 MB** |
-| Firefox | 1360 MB |
-| LibreWolf | 1520 MB |
+| Browser | Memory | Speedometer |
+| --- | --- | --- |
+| Chrome | 0.97 GB | 25.2 |
+| **Trævl** | **1.15 GB** | **21.7** |
+| LibreWolf | 1.42 GB | 17.9 |
+| Firefox | 1.55 GB | 21.2 |
+| Zen | 1.64 GB | 20.8 |
 
-Since then sites inside a page are kept apart, which adds about 15 %.
+`desktop/measure/cost.py` measures it.
 
 ## Questions
 
@@ -258,27 +265,23 @@ Trævl itself sends no statistics and no reports.
 </details>
 
 <details>
-<summary>How do I connect Dashlane?</summary>
+<summary>How do I add Dashlane, Bitwarden or another extension?</summary>
 
-1. Download `dcli-linux-x64` from [its releases](https://github.com/Dashlane/dashlane-cli/releases/latest) and compare `sha256sum ~/Downloads/dcli-linux-x64` with the sum shown next to the file there.
-2. Run `install -Dm755 ~/Downloads/dcli-linux-x64 ~/.local/bin/dcli`.
-3. Run `~/.local/bin/dcli sync` and sign in.
-
-The browser never sees your master password. It can read your logins, not add new ones. Because Dashlane's program takes a second or more, the logins of a site are fetched as soon as its sign-in form is there. They wait in memory for ten minutes at most, never in a file.
+Open its page on [addons.mozilla.org](https://addons.mozilla.org/firefox/) and click *Add to Firefox*. Trævl shows what it wants to do and asks you. Manage it in **Settings → Extensions and agents**.
 
 </details>
 
 <details>
 <summary>Netflix or Spotify doesn't play</summary>
 
-Turn on **Settings → Websites → Protected video**. It downloads Google's Widevine and needs `bsdtar` from libarchive. Some services still refuse browsers they don't know.
+Look at **Settings → Websites → Protected video**, it has to be on. The first such service downloads Google's Widevine, which takes a moment, then load the page again. Some services still refuse browsers they don't know.
 
 </details>
 
 <details>
 <summary>Why not simply use Firefox or Chromium?</summary>
 
-You can, they are good. Trævl is for people who want vertical tabs, blocking and an AI of their own choice without adding five extensions, and who like a program small enough to read.
+You can, they are good. Trævl is for people who like Firefox's engine and extensions, but want vertical tabs, workspaces, agents and an AI of their own choice in a small window without anything extra.
 
 </details>
 
@@ -286,10 +289,9 @@ You can, they are good. Trævl is for people who want vertical tabs, blocking an
 
 | Where | What |
 | --- | --- |
-| `~/.config/traevl/settings.json` | settings that differ from the normal ones |
-| `~/.config/traevl/scripts/` | your scripts (`.js`) and styles (`.css`) |
-| `~/.local/share/traevl/` | bookmarks, history, tabs, data of sites |
-| `~/.cache/traevl/` | filter lists and saved parts of sites |
+| `~/.local/share/traevl-profile/` | everything: settings, bookmarks, history, tabs, extensions, data of sites |
+| `~/.local/share/traevl-profile/scripts/` | your scripts (`.js`) and styles (`.css`) |
+| `~/.local/lib/traevl/` | the program itself |
 
 A script says where it runs in the same way as in Tampermonkey:
 
@@ -304,31 +306,29 @@ A style does it with `/* @match https://example.com/* */`, and without it runs e
 
 ## What it can't do
 
-- Play protected video right away. Turn on *Protected video* in Settings → Websites, which downloads Google's Widevine (needs `bsdtar` from libarchive). Some services still refuse browsers they don't know.
-- Catch the mouse for games: Qt WebEngine refuses it on Wayland.
-- Sync between devices, use passkeys from a password manager, or save new logins into Dashlane.
-- Fill in logins inside frames, such as a sign-in window of another site within a page.
-- Print directly. It saves the page as a PDF, which you print from a PDF viewer.
-- Move a tab to another window without loading it again. Agents and their tabs stay in the first window.
-- Notice that its window is out of sight, on another workspace for example: the open page goes on as if you were looking.
-- Hide everything from other accounts on the same computer. While a notification is shown or a password is saved, its text, or the site and the user name (never the password), stand in the list of processes.
-- Make you anonymous. Sites still see your IP address, time zone and languages, and a script in a worker of its own file can see the real graphics card. Use Tor Browser for that.
+- Run without Firefox. A big new version of Firefox can also change something the window stands on. If something looks wrong after an update of Firefox, update Trævl too.
+- Sync between devices.
+- Move a tab to another window without loading it again.
+- Show your tab groups to extensions.
+- Make you anonymous. Sites still see your IP address, time zone and languages. Use Tor Browser for that.
 - Speak other languages than English in its menus.
-- Run most Chrome extensions. Loading unpacked ones is experimental; those you add load by themselves at every start.
-- Promise YouTube without ads. uBlock Origin's rules for it are used, but YouTube keeps changing and a few of uBlock's methods need a real extension.
-- Open every page: with the PDF viewer on, the engine freezes on a few, such as adblock-tester.com. Close the tab, or turn PDF files off in Settings → Websites.
-- Run on Windows or macOS. The desktop version is only tested on Linux.
+- Run extensions made only for Chrome.
+- Run on Windows or macOS.
 - On phones: the apps were tested on emulated phones, not yet on real ones.
 
 ## Work on it
 
+The desktop version is in `desktop/`: JavaScript and CSS on the engine of Firefox, no build and no packages. `desktop/bin/traevl` starts it right from the folder.
+
+- `chrome/content/window.js` is the window, `tabs.js` the tabs, `settings.js` the settings, `ai.sys.mjs` talks to the AI services and `vault.sys.mjs` to the keyring. A new setting is one line in `cfg.sys.mjs` and one in `settings.js`.
+- `chrome/content/ext/` tells extensions about the windows, tabs and buttons. Their menus and shortcuts are Firefox's own files, used from where Firefox has them.
+- `bin/traevl-gecko` takes Firefox's defaults from Firefox. **Never start the window without it:** pages would have no sandbox.
+
 ```sh
-cargo test
-cargo build --release
-tests/window/run.sh     # clicks through the real window on a hidden desktop, 30 suites, about 25 minutes
+python3 desktop/test/tabs.py      # clicks through the real window on a hidden desktop
 ```
 
-`src/ai.rs` talks to the AI services, `src/blocker.rs` blocks requests, `src/store.rs` keeps files, `src/vault.rs` and `src/logins.js` handle passwords, `Main.qml` is the window and `ui/` its parts. A new setting is one line in `ui/Cfg.qml` and one in `ui/SettingsPage.qml`.
+The tests need `gamescope`. There are about twenty, run them one at a time. Some want `ublock-origin.xpi` and `dashlane.xpi` from Mozilla's shop in `desktop/ext/`.
 
 The phone apps are in `android/` (Kotlin, Jetpack Compose) and `ios/` (Swift, SwiftUI). GitHub builds both after every change and uses them on an emulated phone:
 
@@ -339,8 +339,8 @@ ios/ublock.sh && xcodegen generate --spec ios/project.yml           # needs a Ma
 
 ## Licences
 
-Trævl is free software under the [GNU GPL 3.0](LICENSE), because `assets/ublock.json` is made from uBlock Origin. As an additional permission under section 7 of that licence, the Android app may be combined with Google's Play services libraries.
+Trævl is free software under the [GNU GPL 3.0](LICENSE), with one exception: the files in `desktop/chrome/content/ext/` started from Firefox for Android and stay under the [Mozilla Public License 2.0](https://www.mozilla.org/MPL/2.0/). As an additional permission under section 7 of that licence, the Android app may be combined with Google's Play services libraries.
 
-Qt WebEngine and Chromium, CXX-Qt, uBlock Origin with its filters (GPL 3.0), EasyList and EasyPrivacy (GPL 3.0 or CC BY-SA 3.0), Brave's adblock-rust (MPL 2.0), the Public Suffix List (MPL 2.0, through the `addr` crate), Mozilla's Readability (Apache 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL). Their licences are in `assets/licenses`. `tools/ublock.mjs` makes `assets/ublock.json`.
+The desktop version uses the engine and parts of the installed Firefox (MPL 2.0), Tabler Icons (MIT) and Source Sans 3 (SIL OFL), whose licences are next to the fonts. The installer brings the unchanged uBlock Origin (GPL 3.0) from Mozilla's shop. Firefox is a trademark of the Mozilla Foundation.
 
 The Android app holds GeckoView (MPL 2.0), uBlock Origin (GPL 3.0), AndroidX and Kotlin (Apache 2.0), and `play-services-fido` from Google, which isn't free software: GeckoView needs it for security keys. The iPhone app holds uBlock Origin Lite (GPL 3.0). Both blockers are the unchanged releases of their author, taken at build time by `android/ublock.sh` and `ios/ublock.sh`.

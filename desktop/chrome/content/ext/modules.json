@@ -1,0 +1,8 @@
+{
+  "tabs": { "url": "chrome://traevl/content/ext/tabs.js", "schema": "chrome://browser/content/schemas/tabs.json", "scopes": ["addon_parent"], "paths": [["tabs"]] },
+  "windows": { "url": "chrome://traevl/content/ext/windows.js", "schema": "chrome://browser/content/schemas/windows.json", "scopes": ["addon_parent"], "paths": [["windows"]] },
+  "browserAction": { "url": "chrome://traevl/content/ext/action.js", "schema": "chrome://extensions/content/schemas/browser_action.json", "scopes": ["addon_parent"], "manifest": ["browser_action", "action"], "paths": [["browserAction"], ["action"]] },
+  "commands": { "url": "chrome://browser/content/parent/ext-commands.js", "schema": "chrome://browser/content/schemas/commands.json", "scopes": ["addon_parent"], "events": ["uninstall"], "manifest": ["commands"], "paths": [["commands"]] },
+  "menusInternal": { "url": "chrome://browser/content/parent/ext-menus.js", "schema": "chrome://browser/content/schemas/menus.json", "scopes": ["addon_parent"], "events": ["startup"], "permissions": ["menus", "contextMenus"], "paths": [["contextMenus"], ["menus"], ["menusInternal"]] },
+  "menusChild": { "schema": "chrome://browser/content/schemas/menus_child.json", "scopes": ["addon_child", "content_child", "devtools_child"] }
+}

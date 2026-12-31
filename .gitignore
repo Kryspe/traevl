@@ -14,3 +14,7 @@ __pycache__/
 /ios/build/
 /ios/*.xcodeproj/
 /ios/Generated/
+/desktop/ext/
+/desktop/ref/
+/desktop/measure/clips/
+/desktop/defaults/preferences/firefox.js*

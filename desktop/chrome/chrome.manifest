@@ -1,0 +1,18 @@
+content traevl content/
+content browser jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/browser/content/browser/ contentaccessible=yes
+resource traevl-fox jar:file:///usr/lib/firefox/browser/omni.ja!/
+override chrome://browser/content/browser.xhtml chrome://traevl/content/window.xhtml
+locale branding en-US locale/
+content branding jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/browser/content/branding/ contentaccessible=yes
+skin browser classic/1.0 jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/browser/skin/classic/browser/
+locale browser en-US jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/en-US/locale/browser/
+# Firefox's developer tools
+content devtools-startup jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/devtools-startup/content/
+content devtools jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/devtools/content/
+content devtools-jsonview-styles jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/devtools/modules/devtools/client/jsonview/css/ contentaccessible=yes
+skin devtools classic/1.0 jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/devtools/skin/
+locale devtools en-US jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/en-US/locale/en-US/devtools/client/
+locale devtools-shared en-US jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/en-US/locale/en-US/devtools/shared/
+resource devtools jar:file:///usr/lib/firefox/browser/omni.ja!/chrome/devtools/modules/devtools/
+resource devtools-highlighter-styles resource://devtools/server/actors/highlighters/css/ contentaccessible=yes
+resource devtools-shared-images resource://devtools/shared/images/ contentaccessible=true

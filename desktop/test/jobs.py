@@ -1,0 +1,36 @@
+"""Jobs given in the browser: a stand-in for Claude Code works on them with the real browser-mcp server. Also what an agent has to ask first."""
+from agents import *
+PAGES = {**PAGES, "/tick": "<title>Tick</title>x", "/leak": "ok"}
+port = free_port(); hits = lambda d, p: sum(1 for s in d.seen if s[0] != "post" and s[1].split("?")[0] == p)
+def begin(d, settings, keep=None):
+    d = Desk(PAGES, probe=STEER, prefs={**SETTINGS, "traevl.settings": json.dumps({"welcomed": True, "agentAsk": "never", "startWith": "tabs", **settings})}, keep=keep); (d.d / "site").write_text(f"http://news.test:{d.port}")
+    if not (d.d / "bin/claude").exists(): shutil.copy(pathlib.Path(__file__).with_name("fake-claude.py"), d.d / "bin/claude"); (d.d / "bin/claude").chmod(0o755)
+    return d
+GIVE = "const give = async t => { const f = $('question'); f.focus(); type(t); key('KEY_Enter'); await sleep(200) }, last = () => Hub.jobs[0], over = () => until(() => !last().open, 9000), card = () => $('jobs').firstChild.textContent; "
+alive = lambda d: [p for p in subprocess.run(["pgrep", "-f", str(d.d / "bin/claude")], capture_output=True, text=True).stdout.split()]
+d = begin(None, {}); m = None
+try:
+    base = f"http://news.test:{d.port}"; m = Mcp(d, port); d.js("await until(() => title() === 'Front'); window.dispatchEvent(new Event('activate')); return 1", 30); d.wait(lambda: "Trævl" in m("browsers"), 14)
+    got = d.js(GIVE + "key('j', { ctrlKey: true, shiftKey: true }); await until(() => $('question')); await give('find me a shop'); await over(); await sleep(150); return [last().phase, card(), title(), last().tabs.map(t => t.title)]"); ok("a job is done behind the user", got[0] == "done" and "Three laptops" in got[1] and got[2] == "Front" and "Shop" in got[3], got)
+    ok("a picture in an answer isn't loaded", hits(d, "/leak") == 0 and d.js("return $$('#jobs .says img').length") == 0)
+    a = json.loads((d.d / "claude-args.json").read_text()); token = (d.d / ".config/browser-mcp/token").read_text().strip(); ok("it gets this browser and nothing else", a[a.index("--tools") + 1] == "" and "--strict-mcp-config" in a and "--restricted" in a and a[a.index("--allowedTools") + 1] == "mcp__browser" and list(json.loads(a[a.index("--mcp-config") + 1])["mcpServers"]) == ["browser"], a); ok("the token isn't in its command line", token not in " ".join(a))
+    got = d.js(GIVE + "const f = $$('#jobs .write input')[0]; f.focus(); type('and again'); key('KEY_Enter'); await sleep(200); await over(); await sleep(150); return card()"); ok("it remembers what was said", "you wanted: find me a shop" in got, got)
+    got = d.js(GIVE + "await give('which size'); await until(() => button('#jobs', 'Large')); const quiet = $('agentBar').hidden; Ask.hide(); const bar = $('agentBar').textContent; Ask.show('agents'); if (!quiet || !bar.includes('Which size?') || bar.includes('false')) return ['bar: ' + bar, '']; await sleep(600); const b = button('#jobs', 'Large'), l = last().label; b.click(); await over(); await sleep(150); return [l, card()]"); ok("it asks and hears the answer", got[0] == "Needs you" and "You said" in got[1] and "Large" in got[1], got)
+    got = d.js(GIVE + "Agents.giving = true; Agents.draw(); await give('read mine'); const lent = last().tabs.map(t => t.title); await over(); await sleep(150); return [lent, card(), Tabs.active.job, title()]"); ok("a tab is lent and comes back", got[0] == ["Front"] and "I read:" in got[1] and "front" in got[1] and got[2] == "" and got[3] == "Front", got)
+    got = d.js(GIVE + "await give('break it'); await over(); await sleep(150); return [last().phase, card()]"); ok("a failure says why", got[0] == "failed" and "limit of your plan" in got[1], got)
+    d.js(GIVE + "await give('go round'); await until(() => last().tabs.some(t => t.title === 'Tick')); return 1"); d.js("$$('#jobs .jobButtons button')[0].click(); return 1"); time.sleep(0.6); n = hits(d, "/tick"); time.sleep(0.8); held = hits(d, "/tick") == n; d.js("$$('#jobs .jobButtons button')[0].click(); return 1"); ok("a pause holds it", held and d.wait(lambda: hits(d, "/tick") > n + 1, 5), (n, hits(d, "/tick")))
+    ran = alive(d); d.js("$$('#jobs .jobButtons button')[1].click(); return 1"); gone = d.wait(lambda: not alive(d), 6); n = hits(d, "/tick"); time.sleep(0.5); ok("stop ends it", ran and gone and hits(d, "/tick") == n and d.js("return Hub.jobs[0].phase") == "stopped", (ran, alive(d)))
+    got = d.js("const h = $$('.group.job'); return [h.length, h.every(x => x.querySelector('.jobButtons')), Tabs.all.findIndex(t => t.job) > Tabs.all.findLastIndex(t => !t.job)]"); ok("its tabs stand together under the user's", got[0] >= 1 and got[1] and got[2], got)
+    # what it has to ask first
+    d.js("Cfg.set('agentAsk', 'risky'); return 1"); m.all("open", url=base + "/shop"); m.all("click", text="Find laptops"); n = m.later("click", text="Koupit nyní"); got = d.js("const q = await until(() => $$('#jobs .question')[0]); await sleep(600); const t = q.textContent; button('#jobs .question', 'No').click(); return t"); r = m.text(m.wait(n, 5)); ok("buying is asked first, and no means no", "Pay or order" in str(got) and "said no" in r and not hits(d, "/bought"), (got, r))
+    n = m.later("click", text="Koupit nyní"); d.js("await until(() => $$('#jobs .question')[0]); await sleep(600); $$('#jobs .question .ways button').at(-1).click(); return 1"); m.wait(n, 5); ok("yes means yes", d.wait(lambda: hits(d, "/bought") == 1, 3), hits(d, "/bought"))
+    n = m.later("click", text="Koupit nyní"); got = d.js("const b = await until(() => $$('#jobs .question .ways button').at(-1)); b.click(); await sleep(150); return !!$$('#jobs .question')[0]"); ok("a click right after it appeared doesn't count", got is True and hits(d, "/bought") == 1, got); d.js("await sleep(500); button('#jobs .question', 'Yes, for this job').click(); return 1"); m.wait(n, 5); m.all("click", text="Koupit nyní"); ok("yes for the job is asked once", d.wait(lambda: hits(d, "/bought") == 3, 3), hits(d, "/bought"))
+    m.all("type", selector="[name=m]", text="hi"); n = m.later("click", text="Odeslat"); got = d.js("const q = await until(() => $$('#jobs .question')[0]); await sleep(600); const t = q.textContent; button('#jobs .question', 'No').click(); return t"); m.wait(n, 5); ok("so is sending", "Send" in str(got) and not any(s[:2] == ("post", "/sent") for s in d.seen), got)
+    d.js("Cfg.set('agentAsk', 'sites'); return 1"); n = m.later("open", url=f"http://localhost:{d.port}/next"); got = d.js("const q = await until(() => $$('#jobs .question')[0]); await sleep(600); const t = q.textContent; button('#jobs .question', 'Yes, for this job').click(); return t"); r = m.text(m.wait(n, 8)); ok("a new site is asked when the user wants it so", "Work on localhost" in str(got) and "Next" in r, (got, r))
+    # the panel and the settings
+    got = d.js("Cfg.set('agentAsk', 'risky'); openPage('settings', 'extend'); await until(() => Tabs.active.own && !Tabs.active.busy); await sleep(400); return Tabs.active.linkedBrowser.contentDocument.body.textContent"); ok("the settings are there", "Let an agent use this browser" in got and "An agent is connected." in got and "Sites an agent must never see" in got, got)
+    m.end(); m = None
+finally:
+    if m: m.p.kill()
+    finish(d); d.close()
+sys.exit(bad)

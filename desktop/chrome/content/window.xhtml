@@ -1,0 +1,49 @@
+<?xml version="1.0"?>
+<?xml-stylesheet href="chrome://global/skin/global.css"?>
+<?xml-stylesheet href="chrome://traevl/content/look.css"?>
+<?xml-stylesheet href="chrome://traevl/content/window.css"?>
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul" xmlns:h="http://www.w3.org/1999/xhtml"
+        title="Trævl" windowtype="navigator:browser" customtitlebar="true" width="1400" height="900" persist="screenX screenY width height sizemode">
+  <script src="chrome://global/content/contentAreaUtils.js"/>
+  <script src="chrome://global/content/printUtils.js"/>
+  <script src="chrome://traevl/content/bits.js"/>
+  <script src="chrome://traevl/content/address.js"/>
+  <script src="chrome://traevl/content/ui.js"/>
+  <script src="chrome://traevl/content/tabs.js"/>
+  <script src="chrome://traevl/content/page.js"/>
+  <script src="chrome://traevl/content/logins.js"/>
+  <script src="chrome://traevl/content/ask.js"/>
+  <script src="chrome://traevl/content/agents.js"/>
+  <script src="chrome://traevl/content/window.js"/>
+  <script src="chrome://traevl/content/probe.js"/>
+  <keyset id="mainKeyset"/>
+  <popupset id="popups">
+    <menupopup id="contentAreaContextMenu"/><menupopup id="tabContextMenu"/><menupopup id="menu"/>
+    <menupopup id="placesContext"/><menupopup id="menu_ToolsPopup"/><menupopup id="menuWebDeveloperPopup"/><menupopup id="browserToolsMenu"/><menupopup id="sidebar-bookmarks-context-menu"/><vbox id="sidebar-switcher-target"/>
+    <panel id="popup" type="arrow" flip="both" remote="true"/>
+    <panel id="PopupAutoComplete" type="autocomplete-richlistbox" is="autocomplete-richlistbox-popup" role="group" noautofocus="true" hidden="true" overflowpadding="4"/>
+    <panel id="card" type="arrow" flip="both"><h:div id="cardIn"/></panel>
+    <panel id="logins" noautofocus="true" consumeoutsideclicks="false" flip="both"><h:div id="loginsIn" role="listbox" aria-label="Logins"/></panel>
+    <panel id="note" noautofocus="true" noautohide="false"><h:div id="noteIn"/></panel>
+    <tooltip id="aHTMLTooltip" page="true"/><tooltip id="tip"/>
+  </popupset>
+  <vbox id="all" flex="1" tooltip="tip">
+    <h:header id="bar"/>
+    <h:div id="load"/>
+    <h:nav id="marks" hidden="hidden"/>
+    <h:nav id="strip" hidden="hidden"/>
+    <hbox id="middle" flex="1">
+      <h:nav id="side"/>
+      <vbox id="content" flex="1">
+        <h:div id="agentBar" hidden="hidden"/>
+        <h:div id="asks"/>
+        <hbox id="pages" flex="1"/>
+        <h:div id="find" hidden="hidden"/>
+        <h:div id="link" hidden="hidden"/>
+      </vbox>
+      <h:aside id="ask" hidden="hidden"/>
+    </hbox>
+    <h:div id="dialogs"/>
+    <h:div id="toast" role="status" hidden="hidden"/>
+  </vbox>
+</window>
